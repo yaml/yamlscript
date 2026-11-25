@@ -10,14 +10,14 @@
    [clojure.string :as str]
    [yamlscript.ast :as ast :refer
     [Bln Clj Flt Key Lst Nil Num Str Sym Vec]]
-   [ys.v0.common]
+   [yamlscript.common]
    [yamlscript.composer]
-   [yamlscript.global]
+   [yamlscript.engine]
    [yamlscript.parser]
-   [yamlscript.re :as re]
+   [yamlscript.lex :as re]
    [yamlscript.resolver]
    [yamlscript.ysreader :as ysreader]
-   [ys.v0.util :as util])
+   [yamlscript.util :as util])
   (:refer-clojure :exclude [Map]))
 
 (declare build-node)
@@ -346,7 +346,7 @@
       (build-interpolated string)
       (build-dq-string string))))
 
-(reset! yamlscript.global/build-xstr build-xstr)
+(reset! yamlscript.engine/build-xstr build-xstr)
 
 (defn build-node
   "Dispatch a resolved node to the matching AST builder."

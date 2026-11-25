@@ -8,7 +8,8 @@
             [clojure.test :refer [deftest is testing]]
             [yamlscript.cli :as cli]
             [yamlscript.util.compile :as build]
-            [yamlscript.util-platform :as platform]))
+            [yamlscript.util-platform :as platform]
+            [yamlscript.version :as version]))
 
 (defn options [output & [target]]
   (build/resolve-options
@@ -284,6 +285,25 @@
         (is (= ["-Xfuture=value" "-Xprune"]
               (filterv #(str/starts-with? % "-X") argv)))))))
 
+(deftest gloat-api-version
+  (with-context [dir ctx]
+    (let [calls (atom [])
+          run (:run ctx)
+          ctx (assoc ctx :run
+                (fn [argv]
+                  (swap! calls conj argv)
+                  (run argv)))
+          gloat-env (fn []
+                      (let [argv (some #(when (= "env" (first %)) %) @calls)]
+                        (reset! calls [])
+                        (some #(when (str/starts-with? % "YS-API=") %) argv)))]
+      (testing "the stream major selects the ys-vN-glj runtime"
+        (build/compile! ctx (options (str dir "/one") "bin") "source" nil 1)
+        (is (= "YS-API=1" (gloat-env))))
+      (testing "the build's API version is the default"
+        (build/compile! ctx (options (str dir "/zero") "bin") "source" nil)
+        (is (= (str "YS-API=" version/api-version) (gloat-env)))))))
+
 (deftest bootstrap-policy
   (with-context [dir ctx]
     (with-redefs [build/which (fn [_ _] nil)]
@@ -364,7 +384,7 @@
                (swap! events conj (vec labels))
                #(swap! events conj %))}]
     (with-redefs [build/compile-artifacts!
-                  (fn [ctx _ _ _]
+                  (fn [ctx _ _ _ _]
                     (build/run-gloat! ctx []
                       (fn [line]
                         (when (str/starts-with? line "Now serving ")

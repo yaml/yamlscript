@@ -3,7 +3,7 @@ meta =: load('../Meta')
 
 --- !data
 name: yaml/yamlscript-php
-version:: meta.version
+version:: meta.version.v0
 description::
   "YAMLScript PHP binding - $(meta.abstract)"
 type: library

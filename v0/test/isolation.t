@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # Tests that the ys.v0 jar ships the runtime and taptest's regex definitions
-# and loads with just its declared dependencies, without core/src sources.
+# and loads with just its declared dependencies, without core/lib sources.
 
 set -u
 
@@ -39,7 +39,7 @@ entries=$(unzip -Z1 "$jar")
 stray=$(printf '%s\n' "$entries" |
   grep '\.clj[cs]\?$' |
   grep -v '^META-INF/' |
-  grep -cvE '^(ys/v0|yamlscript/regex\.cljc$)' || true)
+  grep -cvE '^(ys/v0|yamlscript/)' || true)
 check "$stray" 0 'jar excludes compiler namespaces'
 check "$(printf '%s\n' "$entries" | grep -Fcx yamlscript/regex.cljc)" \
   1 'jar includes shared regex definitions'
@@ -50,7 +50,7 @@ pathsep=:
 deps=$(lein classpath 2>/dev/null | tail -1 | tr "$pathsep" '\n' |
   grep '\.jar$' | paste -sd"$pathsep" -)
 program='(require (quote [clojure.java.io :as io])
-                  (quote ys.v0) (quote ys.v0.taptest))
+                  (quote ys.v0) (quote yamlscript.taptest))
   (doseq [path ["ys/v0/std.cljc" "yamlscript/regex.cljc"]]
     (assert (= "jar" (.getProtocol (io/resource path)))))
   (ys.v0/init)

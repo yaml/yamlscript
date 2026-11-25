@@ -230,7 +230,7 @@ $(PLAYGROUND-RUNTIME-STAMP): \
     Makefile \
     $(GLOAT-RUN-DEPS) \
     $(GLOJURE-PREPARED-STAMP) \
-    $(YS-V0-GLJ-PREPARED) \
+    $(YS-GLJ-PREPARED) \
     $(PLAYGROUND-RUNTIME-SRC)
 	+$(GLOAT-PINNED-MAKE) _build-playground-runtime
 

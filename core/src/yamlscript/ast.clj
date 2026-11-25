@@ -6,8 +6,8 @@
 (ns yamlscript.ast
   (:require
    [clojure.string :as str]
-   [ys.v0.common]
-   [ys.v0.util :as util])
+   [yamlscript.common]
+   [yamlscript.util :as util])
   (:refer-clojure :exclude [Vec]))
 
 (defn Lst

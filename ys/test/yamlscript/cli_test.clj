@@ -6,7 +6,7 @@
    [clojure.test :as test]
    [clojure.string :as str]
    [yamlscript.cli :as cli]
-   [ys.v0.common]
+   [yamlscript.common]
    [yamlscript.test :refer [has is like]])
   (:refer-clojure))
 

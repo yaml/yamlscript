@@ -23,8 +23,8 @@ PROVE := prove
 PROVE-BASH := $(PROVE)
 endif
 
-V0-JAR := ys.v0-$(YS_VERSION).jar
-V0-M2 := $(HOME)/.m2/repository/org/yamlscript/ys.v0/$(YS_VERSION)
+V0-JAR := ys.v0-$(YS_V0_VERSION).jar
+V0-M2 := $(HOME)/.m2/repository/org/yamlscript/ys.v0/$(YS_V0_VERSION)
 
 # data.json is the one ys.v0 backend that babashka does not bundle, so
 # the -T bb header's java free add-classpath path needs its jar in
@@ -52,14 +52,14 @@ install::
 	@( \
 	  mkdir -p $(V0-M2) $(DATA-JSON-M2) && \
 	  cp target/$(V0-JAR) $(V0-M2)/ && \
-	  cp pom.xml $(V0-M2)/ys.v0-$(YS_VERSION).pom && \
+	  cp pom.xml $(V0-M2)/ys.v0-$(YS_V0_VERSION).pom && \
 	  cp $(DATA-JSON-MAKES-M2)/$(DATA-JSON-JAR) \
 	     $(DATA-JSON-MAKES-M2)/$(DATA-JSON-POM) \
 	     $(DATA-JSON-M2)/ && \
 	  rm -rf $(V0-M2)/$(V0-JAR).d && \
 	  ( ! command -v unzip >/dev/null || \
 	    unzip -o -q $(V0-M2)/$(V0-JAR) -d $(V0-M2)/$(V0-JAR).d ) && \
-	  echo "Installed ys.v0 $(YS_VERSION) into ~/.m2/repository" \
+	  echo "Installed ys.v0 $(YS_V0_VERSION) into ~/.m2/repository" \
 	) 2>/dev/null || \
 	  echo "WARNING: could not install ys.v0 into ~/.m2"
 

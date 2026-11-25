@@ -27,9 +27,9 @@ support, and docs:
   git clone --depth 1 https://github.com/yaml/yamlscript \
     /tmp/ys-skill/yamlscript
 # Key files:
-#   core/src/ys/std.clj   — YS standard library
-#   core/src/ys/dwim.clj  — functions with auto arg-placement
-#   doc/                  — language documentation
+#   core/lib/yamlscript/std.cljc  — YS standard library
+#   core/lib/yamlscript/dwim.clj  — functions with auto arg-placement
+#   doc/                          — language documentation
 ```
 
 ## Workflow

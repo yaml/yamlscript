@@ -46,6 +46,7 @@ NATIVE-OPTS := \
   -H:ReflectionConfigurationFiles=$(REFLECTION-JSON) \
   -H:+ReportExceptionStackTraces \
   -H:Log=registerResource: \
+  -Dys.api.version=$(YS_API_VERSION) \
   -Dfile.encoding=UTF-8 \
   -Dsun.jnu.encoding=UTF-8 \
   -J-Dclojure.spec.skip-macros=true \

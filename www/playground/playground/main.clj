@@ -2,11 +2,11 @@
   (:require
    [clojure.string :as str]
    [yamlscript.compiler :as compiler]
-   [yamlscript.global :as global]
+   [yamlscript.engine :as engine]
    [yamlscript.glojure-runtime :as runtime]
-   [ys.v0.json :as json]
-   [ys.v0.pprint :as pprint]
-   [ys.v0.yaml :as yaml]))
+   [yamlscript.json :as json]
+   [yamlscript.pprint :as pprint]
+   [yamlscript.yaml :as yaml]))
 
 (def EXPORT
   {"compile-source" ["str" "str"]
@@ -141,14 +141,14 @@
         mode (get request "mode")
         args (get request "args")
         _runtime (runtime/set-runtime! (get request "file") args args)
-        _environment-reset (global/update-environ {})
-        _environment (global/update-environ
+        _environment-reset (engine/update-environ {})
+        _environment (engine/update-environ
                        (parse-environment
                          (get request "environment")))
-        _underscore (global/set-underscore nil)
+        _underscore (engine/set-underscore nil)
         source (case mode
                  "query" (do
-                           (global/set-underscore
+                           (engine/set-underscore
                              (yaml/load (get request "input")))
                            (str "!ys-0\n"
                              (get request "source") "\n"))

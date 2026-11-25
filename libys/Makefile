@@ -107,7 +107,7 @@ GLOAT-LIBYS-NATIVE := $(wildcard gloat/native/* gloat/include/*.h)
 
 $(LIBYS-SO-GLOJURE): \
   $(GLOAT-RUN-DEPS) $(GLOJURE-PREPARED-STAMP) $(GLOAT-LIBYS-SRCS) \
-  $(GLOAT-LIBYS-NATIVE) $(YS-V0-GLJ-PREPARED)
+  $(GLOAT-LIBYS-NATIVE) $(YS-GLJ-PREPARED)
 	+$(GLOAT-PINNED-MAKE) _build-glojure-libys
 
 _build-glojure-libys:

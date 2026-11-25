@@ -1,30 +1,50 @@
 # Used by util/version-bump to update versions in repo
 
-!ys-0
+!ys-0:
+
 
 v-old =: ENV.YS_RELEASE_VERSION_OLD ||
   die("'YS_RELEASE_VERSION_OLD' env var not defined")
 v-new =: ENV.YS_RELEASE_VERSION_NEW ||
   die("'YS_RELEASE_VERSION_NEW' env var not defined")
 
-vp =: v-old.str/replace(/\./ '\\.')
+# A literal replace: the ys 0.3.7 release that runs this script keeps
+# backslashes in a regex replacement as they are.
+vp =: v-old.replace('.' '\.')
+
+# The release track (v0 or v1) is the major version of the new version:
+major =: re-find(/^\d+/ v-new)
+track =: "v$major"
 
 
-=>::
 #------------------------------------------------------------------------------
+# The base steps run for every track and bump the track's own version.
+#------------------------------------------------------------------------------
+base:
+- vers:: v-new
+  bump:
+  - regx:: "(?m)(^  ${track}: )${vp}()"
+    file:
+    - Meta
+  - regx:: "(?m)(^[(]def ${track}-version \")${vp}(\")"
+    file:
+    - core/src/yamlscript/version.clj
+
+#------------------------------------------------------------------------------
+# The v0 track (0.x.y releases).
 # These files can change all occurences of old version to new version.
 #------------------------------------------------------------------------------
+v0:
 - vers:: v-new
   all: true
   bump:
   - regx:: "()${vp}()"
     file:
-    - Meta
     - ada/alire.toml
     - common/install.mk
     # Don't update common/vars.mk
     # - common/vars.mk
-    - core/src/ys/v0.cljc
+    - core/lib/ys/v0.cljc
     - crystal/shard.yml
     - crystal/src/yamlscript/version.cr
     - crystal/src/yamlscript.cr
@@ -96,8 +116,6 @@ vp =: v-old.str/replace(/\./ '\\.')
     - ai/claude/ys-skill/skills/yamlscript/SKILL.md
     - ai/codex/.agents/skills/yamlscript/SKILL.md
     - blog/2023-12-07.md
-    - ys/gloat/src/yamlscript/cli.clj
-    - ys/src/yamlscript/cli.clj
     - ys/test/cli-usage.t
     - ys/test/yamlscript/util_test.clj
 
@@ -167,3 +185,20 @@ vp =: v-old.str/replace(/\./ '\\.')
   - regx:: "(libys\\.)${vp}(\\.h)"
     file:
     - haskell/lib/YAMLScript/FFI.hs
+
+#------------------------------------------------------------------------------
+# The v1 track (1.0.0-alpha.N and 1.x.y releases).
+#------------------------------------------------------------------------------
+v1:
+- vers:: v-new
+  all: true
+  bump:
+  - regx:: "()${vp}()"
+    file:
+    - core/lib/ys/v1.cljc
+
+- vers:: v-new
+  bump:
+  - regx:: "(yamlscript.*)${vp}(.*)"
+    file:
+    - v1/project.clj

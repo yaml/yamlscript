@@ -46,8 +46,9 @@ try:
 
 version-file =: '.version.ys'
 
+# The language bindings released after a stable release. The track's
+# ys.vN jar (v0 or v1) is released first; see release-bindings.
 bindings =::
-- v0
 - ada
 - java
 - clojure
@@ -211,9 +212,14 @@ defn do-release(old new):
   do-changelog: old new
   say:
 
-  # Step 7: Binding changelogs
-  confirm: 'Step 7 - Update binding changelogs?'
-  do-binding-changelogs:
+  # Step 7: Binding changelogs (bindings are not published for
+  # prereleases)
+  if prerelease?(new):
+    then:
+      say: 'Step 7 - Skipping binding changelogs for a prerelease'
+    else:
+      confirm: 'Step 7 - Update binding changelogs?'
+      do-binding-changelogs:
   say:
 
   # Step 8: Commit
@@ -244,9 +250,20 @@ defn do-release(old new):
 #------------------------------------------------------------------------------
 
 defn do-sanity-check(old new):
-  # Get current version from common/vars.mk
-  current-version =:
-    bash('grep "^version:" Meta | cut -d" " -f2').out:trim
+  # Validate the version formats and that both are on the same track
+  check-version: old 'old'
+  check-version: new 'new'
+  track =: version-track(new)
+  when version-track(old) != track:
+    die: |
+      ERROR: Track mismatch!
+        Old version $old and new version $new differ in major version.
+        A release bumps one track (v0 or v1) at a time.
+
+  say: "✓ New version format valid: $new ($track track)"
+
+  # Get the track's current version from Meta
+  current-version =: meta-version(track)
 
   when current-version != old:
     die: |
@@ -273,11 +290,6 @@ defn do-sanity-check(old new):
     die: "⚠ Tag $new already exists"
 
   say: '✓ Working tree is clean'
-
-  # Validate new version format
-  check-version: new 'new'
-
-  say: "✓ New version format valid: $new"
   say: '✓ All sanity checks passed'
 
 
@@ -309,9 +321,8 @@ defn confirm(msg default='y'):
 defn do-version-bump():
   o: "Running 'make bump' to update versions in all files"
   run:: make bump
-  version =:
-    bash('grep "^version:" Meta | cut -d" " -f2').out:trim
   expected =: ENV.YS_RELEASE_VERSION_NEW
+  version =: meta-version(version-track(expected))
   when version != expected:
     die: "Version bump failed: Meta is $version, expected $expected"
   show-version-diff:
@@ -537,7 +548,7 @@ defn do-bindings(new):
 
   failures =: atom([])
 
-  each dir release-bindings():
+  each dir release-bindings(new):
     if binding-published?(dir new):
       say: "\nSkipping binding already published: $dir"
       else:
@@ -569,10 +580,18 @@ defn do-bindings(new):
   say: '✓ All bindings released'
 
 
-defn release-bindings():
+defn release-bindings(new):
+  track =: version-track(new)
+  # Prereleases publish only the track's ys.vN jar (the -T clj and bb
+  # code targets need it); the language bindings wait for the stable
+  # release.
+  all =:
+    if prerelease?(new):
+      then: vector(track)
+      else: cons(track bindings)
   list =: ENV.YS_RELEASE_BINDINGS
   skip =: ENV.YS_RELEASE_BINDINGS_SKIP
-  allowed =: set(bindings)
+  allowed =: set(all)
 
   selected =:
     if list.?:
@@ -580,7 +599,7 @@ defn release-bindings():
         binding-list =: parse-binding-list(list allowed 'binding')
         expand-binding-list: binding-list
       else:
-        =>: bindings
+        =>: all
 
   if skip.?:
     then:
@@ -627,12 +646,19 @@ defn binding-published?(dir new):
 
 
 defn do-website():
-  o: 'Publishing yamlscript.org website'
+  # A prerelease publishes to the staging site; the live site follows
+  # the stable releases.
+  new =: ENV.YS_RELEASE_VERSION_NEW || ''
+  site =:
+    if prerelease?(new):
+      then: 'stage'
+      else: 'live'
+  o: "Publishing yamlscript.org website ($site)"
 
   run: 'rm -fr website'
   run: 'git worktree add -f website'
   run: 'git -C website rebase origin/main'
-  run: 'make -C website/www realclean publish website=live'
+  run: "make -C website/www realclean publish website=$site"
 
   say: '✓ Website published'
 
@@ -652,8 +678,15 @@ defn file-prepend(file text):
     str: text read(file)
 
 defn make-changes-entry(ctx):
+  # The first release of a track (1.0.0-alpha.1) has no tag for its old
+  # version, so list the changes since the newest tag reachable from HEAD.
+  old-tag =: sh("git rev-parse --verify --quiet refs/tags/$(ctx.old)"):ok
+  base =:
+    if old-tag:
+      then: ctx.old
+      else: sh('git describe --tags --abbrev=0 HEAD').out:str/trim-newline
   lines =:
-    sh("git log --oneline $(ctx.old)..HEAD")
+    sh("git log --oneline $base..HEAD")
       .out:str/split-lines:reverse
 
   str/join "\n":
@@ -685,9 +718,13 @@ defn check-args(old new):
     date-time:: sh('date').out:str/trim-newline
 
 defn make-context():
-  # Create context with current version info
-  current-version =:
-    bash('grep "^version:" Meta | cut -d" " -f2').out:trim
+  # Create context with the current version of the track being released
+  # (the v0 track unless a new version says otherwise)
+  track =:
+    if ENV.YS_RELEASE_VERSION_NEW:
+      then: version-track(ENV.YS_RELEASE_VERSION_NEW)
+      else: 'v0'
+  current-version =: meta-version(track)
 
   =>::
     old:: current-version
@@ -699,10 +736,24 @@ defn ok(sh):
   sh.exit == 0
 
 defn check-version(version name='version'):
-  valid =: (string? version) && (version =~ /^0\.\d+\.\d+$/)
+  valid =:
+    (string? version) && (version =~ /^\d+\.\d+\.\d+(-alpha\.\d+)?$/)
 
   when-not valid:
     die: "Invalid $name version '$version'"
+
+# The release track of a version: v0 for 0.x.y, v1 for 1.x.y and its
+# alphas. Each track has its own version under 'version:' in Meta.
+defn version-track(version):
+  major =: re-find(/^\d+/ version)
+  =>: "v$major"
+
+defn prerelease?(version):
+  boolean(re-find(/-/ version))
+
+defn meta-version(track):
+  meta =: yaml/load(read('Meta'))
+  =>: meta.version.get(track) || die("No '$track' version in Meta")
 
 defn github-env():
   token =:

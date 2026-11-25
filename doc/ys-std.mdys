@@ -311,7 +311,7 @@ Special functions:
 ## See Also
 
 * The `ys::std` [source code](
-https://github.com/yaml/yamlscript/blob/website/core/src/ys/std.clj)
+https://github.com/yaml/yamlscript/blob/website/core/lib/yamlscript/std.cljc)
 * The `clojure::core` [source code](
 https://github.com/clojure/clojure/blob/clojure-1.12.0/src/clj/clojure/core.clj)
 

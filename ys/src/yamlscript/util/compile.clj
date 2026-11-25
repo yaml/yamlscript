@@ -3,7 +3,8 @@
 
 (ns yamlscript.util.compile
   (:require [clojure.string :as str]
-            [yamlscript.util.install :as install]))
+            [yamlscript.util.install :as install]
+            [yamlscript.version :as version]))
 
 (def targets #{"bb" "clj" "clj+" "bin" "go" "dir" "lib" "so" "dylib" "dll" "h"
                "js" "html" "wasm" "serve"})
@@ -258,13 +259,24 @@
 
 (def compiler-adapter "#!/usr/bin/env bash\ncat -- \"$YS_GLOAT_COMPILED\"\n")
 
-(defn gloat-source [code version]
+(defn ys-ns
+  "The umbrella namespace of a YS major version: ys.v0 or ys.v1."
+  [major]
+  (str "ys.v" major))
+
+(defn stream-major
+  "The YS major version of the stream just compiled, else the build's."
+  [stream-version]
+  (or stream-version version/api-version))
+
+(defn gloat-source [code major]
   ;; Gloat 0.1.81 consumes this four-form transport preamble. Keep it
   ;; independent of the public --to=clj+ dependency-loading bootstrap.
-  (str "(require '[clojurestar.deps :as deps])\n"
-    "(deps/add-deps '{:deps {org.yamlscript/ys.v0 {:mvn/version \""
-    version "\"}}})\n"
-    "(ns main (:require ys.v0))\n(ys.v0/init)\n\n" code))
+  (let [ns (ys-ns major)]
+    (str "(require '[clojurestar.deps :as deps])\n"
+      "(deps/add-deps '{:deps {org.yamlscript/" ns " {:mvn/version \""
+      (version/version-of major) "\"}}})\n"
+      "(ns main (:require " ns "))\n(" ns "/init)\n\n" code)))
 
 (defn run-gloat!
   ([ctx argv] (run-gloat! ctx argv nil))
@@ -312,7 +324,7 @@
       ((:write-source ctx) output text (= "bb" (:to opts))))
     (print text)))
 
-(defn compile-artifacts! [ctx opts portable source]
+(defn compile-artifacts! [ctx opts portable source major]
   (let [{:keys [target platform outputs extensions serve]} (:build opts)
         replace? (replace-outputs? opts)
         _ (check-outputs! ctx opts)
@@ -326,7 +338,7 @@
                            (install/test-path ctx "-f" source))
                     (normalized-path ctx source) (str stage "/input.ys"))
             _ (when (= input (str stage "/input.ys"))
-                ((:write ctx) input "!ys-0\n"))
+                ((:write ctx) input (str "!" version/default-tag "\n")))
             format (case target "h" "lib" "html" "js" target)
             ext (case format "lib" (if (str/starts-with? (or platform "") "windows/")
                                      ".dll" ".so")
@@ -344,8 +356,11 @@
             artifact (if serving?
                        js-output
                        (str stage "/result" ext))
+            ;; Gloat links the ys-v<major>-glj runtime named by its YS-API
+            ;; make variable, which it reads from the environment.
             argv (vec (concat ["env" (str "GLOAT_YS=" adapter)
-                               (str "YS_GLOAT_COMPILED=" compiled)]
+                               (str "YS_GLOAT_COMPILED=" compiled)
+                               (str "YS-API=" major)]
                         [gloat "--force" "--engine=glj" "--to" format
                          "--out" artifact]
                         (when platform ["--platform" platform])
@@ -396,33 +411,38 @@
    "dir" "Go code directory" "go" "Go code" "js" "browser Wasm"
    "html" "browser HTML" "wasm" "WASI Wasm"})
 
-(defn compile! [ctx opts portable source]
-  (let [target (get-in opts [:build :target])
-        serving? (get-in opts [:build :serve])
-        output (some-> (:output opts) (str/replace #"^\./" ""))
-        description (str (target-descriptions target) ": '" output "'")
-        finish (when (and output (:start-progress ctx))
-                 ((:start-progress ctx)
-                   (str "Compiling to " description)
-                   (str "Compiled to " description)
-                   (str "Failed to compile to "
-                     (if (= target "bin") "binary" (target-descriptions target))
-                     ": '" output "'")))
-        finished (atom false)
-        finish! (fn [ok?]
-                  (when (and finish (compare-and-set! finished false true))
-                    (finish ok?)))
-        announced (atom false)
-        server-ready (when serving?
-                       (fn [line]
-                         (when (compare-and-set! announced false true)
-                           (finish! true)
-                           (binding [*out* *err*]
-                             (println line)
-                             (flush)))))
-        ctx (cond-> ctx server-ready (assoc :server-ready server-ready))
-        success (atom false)]
-    (try
-      (compile-artifacts! ctx opts portable source)
-      (reset! success true)
-      (finally (finish! @success)))))
+(defn compile!
+  "Build the gloat targets of a portable program. The major is the YS
+  version of the stream (the ys.vN umbrella its preamble requires)."
+  ([ctx opts portable source]
+   (compile! ctx opts portable source version/api-version))
+  ([ctx opts portable source major]
+   (let [target (get-in opts [:build :target])
+         serving? (get-in opts [:build :serve])
+         output (some-> (:output opts) (str/replace #"^\./" ""))
+         description (str (target-descriptions target) ": '" output "'")
+         finish (when (and output (:start-progress ctx))
+                  ((:start-progress ctx)
+                    (str "Compiling to " description)
+                    (str "Compiled to " description)
+                    (str "Failed to compile to "
+                      (if (= target "bin") "binary" (target-descriptions target))
+                      ": '" output "'")))
+         finished (atom false)
+         finish! (fn [ok?]
+                   (when (and finish (compare-and-set! finished false true))
+                     (finish ok?)))
+         announced (atom false)
+         server-ready (when serving?
+                        (fn [line]
+                          (when (compare-and-set! announced false true)
+                            (finish! true)
+                            (binding [*out* *err*]
+                              (println line)
+                              (flush)))))
+         ctx (cond-> ctx server-ready (assoc :server-ready server-ready))
+         success (atom false)]
+     (try
+       (compile-artifacts! ctx opts portable source major)
+       (reset! success true)
+       (finally (finish! @success))))))

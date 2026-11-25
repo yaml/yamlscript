@@ -91,9 +91,15 @@ setup() {
   else
     die "Error: Release file must be named libys-* or ys-*"
   fi
-  VERSION=${VERSION%.tar.xz}
-  VERSION=${VERSION%.zip}
-  VERSION=${VERSION%%-*}
+  # Keep a prerelease suffix (1.0.0-alpha.1-linux-x64 is 1.0.0-alpha.1):
+  [[ $VERSION =~ ^([0-9]+\.[0-9]+\.[0-9]+(-[a-z]+\.[0-9]+)?) ]] ||
+    die "Error: No release version in '$RELEASE_TAR_FILE'"
+  VERSION=${BASH_REMATCH[1]}
+  # Prereleases are marked as such and never become the latest release:
+  prerelease=false make_latest=true
+  if [[ $VERSION == *-* ]]; then
+    prerelease=true make_latest=false
+  fi
 
   YS_GH_API_PATH=repos/$YS_GH_REPO_USER/$YS_GH_REPO/releases
   YS_GH_API_URL=https://api.github.com/$YS_GH_API_PATH
@@ -125,7 +131,8 @@ api-new-release() {
         \"name\": \"$VERSION\",
         \"body\": $body,
         \"draft\": false,
-        \"prerelease\": false
+        \"prerelease\": $prerelease,
+        \"make_latest\": \"$make_latest\"
       }"
   )
 

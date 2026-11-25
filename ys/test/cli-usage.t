@@ -2,7 +2,8 @@
 
 use ys::taptest: :all
 
-VERSION =: '0.3.7'
+# The make test targets export the version of the build under test:
+VERSION =: ENV.YS_VERSION || '0.3.7'
 
 ROOT =: +"$DIR/../.."
 QROOT =: "'$ROOT'"
@@ -82,8 +83,9 @@ test::
   want: '123'
 
 # -T clj emits the portable ys.v0 header with a JVM Clojure deps
-# bootstrap (and implies -c)
-- cmnd: "ys -T clj -e 'say: 1 + 2'"
+# bootstrap (and implies -c). The !ys-0 tag pins the v0 header in a v1
+# build too; test/v1-tags.t covers the per build default.
+- cmnd: "ys -T clj -e '!ys-0' -e 'say: 1 + 2'"
   want: |
     (when-not (or (System/getProperty "babashka.version")
                   (System/getProperty "jolt.version"))
@@ -108,7 +110,7 @@ test::
 
     (say (add+ 1 2))
 
-- cmnd: "ys -cT bb -e 'say: 123'"
+- cmnd: "ys -cT bb -e '!ys-0' -e 'say: 123'"
   want: |
     (when (System/getProperty "babashka.version")
       (let [m2 (str (System/getProperty "user.home") "/.m2/repository/")
@@ -124,7 +126,7 @@ test::
 
     (say 123)
 
-- cmnd: "ys -T clj+ -e 'say: 123'"
+- cmnd: "ys -T clj+ -e '!ys-0' -e 'say: 123'"
   want: |
     (ns main (:require [clojurestar.deps :refer [require-deps]]))
     (when-not (find-ns 'ys.v0)
@@ -206,8 +208,8 @@ test::
   want: 'Error: Could not resolve symbol: ys.fs/cwd'
 
 - name: Expressions have standard aliases
-  cmnd: "ys -pe 'json/dump({})'"
-  want: '"{}"'
+  cmnd: "ys -pe 'str/join(\"-\", [1, 2])'"
+  want: '"1-2"'
 
 - name: Umbrella imports standard aliases
   cmnd: "ys -e 'use: v0' -pe '=>: json/dump({})'"

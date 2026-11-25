@@ -1,9 +1,11 @@
 .vimrc
+/*.bash
 /*.clj
 /*.md
-*.md.tmp
+/*.sh
 /*.yaml
 /*.ys
+*.md.tmp
 /.cache/
 /.fez-config.json
 /.cursor/

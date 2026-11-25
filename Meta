@@ -1,5 +1,7 @@
 name: YAMLScript
-version: 0.3.7
+version:
+  v0: 0.3.7
+  v1: 1.0.0-alpha.0
 abstract: Program in YAML — Code is Data
 homepage: https://yamlscript.org
 license: mit

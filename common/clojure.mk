@@ -11,8 +11,11 @@ YAMLSCRIPT-CORE-INSTALLED := \
 
 YAMLSCRIPT-CORE-SRC := \
   $(ROOT)/core/src/yamlscript/*.clj \
-  $(ROOT)/core/src/ys/*.clj* \
-  $(ROOT)/core/src/ys/v0/*.clj* \
+  $(ROOT)/core/src/yamlscript/v[0-9]*/*.clj \
+  $(ROOT)/core/lib/yamlscript/*.clj* \
+  $(ROOT)/core/lib/yamlscript/v[0-9]*/*.clj* \
+  $(ROOT)/core/lib/ys/*.clj* \
+  $(ROOT)/core/lib/ys/v[0-9]*/*.clj* \
 
 ifdef w
   export WARN_ON_REFLECTION := 1

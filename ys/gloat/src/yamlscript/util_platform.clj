@@ -2,7 +2,7 @@
 ;; This code is licensed under MIT license (See License for details)
 
 (ns yamlscript.util-platform
-  (:require [ys.v0.json :as json]))
+  (:require [yamlscript.json :as json]))
 
 (defn run-command [argv]
   (let [cmd (apply os:exec.Command (first argv) (rest argv))

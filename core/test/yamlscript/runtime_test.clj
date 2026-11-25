@@ -8,14 +8,15 @@
    [clojure.test :refer [deftest is testing]]
    [sci.core :as sci]
    [yamlscript.compiler :as compiler]
-   [yamlscript.global :as global]
+   [yamlscript.engine :as engine]
    [yamlscript.runtime :as runtime]
-   [ys.v0.manifest :as manifest]
-   [ys.v0.ys :as ys]
+   [yamlscript.manifest :as manifest]
+   [yamlscript.version :as version]
+   [yamlscript.ys :as ys]
    [yamltest.core :as test]))
 
 (defn fresh-context []
-  (runtime/init-context))
+  (runtime/init-context 0))
 
 (deftest umbrella-imports
   (doseq [spelling ["v0" "ys.v0"]]
@@ -45,11 +46,60 @@
     (is (thrown-with-msg? Exception #"does not accept modifiers"
           (sci/eval-string* (fresh-context) form)))))
 
+(deftest per-major-contexts
+  (testing "the v0 context carries the v0 track's VERSION"
+    (let [ctx (fresh-context)]
+      (is (str/starts-with? (sci/eval-string* ctx "VERSION") "0."))
+      (is (str/starts-with? (sci/eval-string* ctx "ys.v0/VERSION") "0."))))
+  (if (>= version/api-version 1)
+    (let [ctx (runtime/init-context 1)
+          alias? (fn [ctx alias]
+                   (boolean (sci/eval-string* ctx
+                              (str "(get (ns-aliases *ns*) '" alias ")"))))
+          resolves? (fn [ctx sym]
+                      (some? (sci/eval-string* ctx
+                               (str "(resolve '" sym ")"))))]
+      (testing "a v1 build has a v1 context with the v1 track's VERSION"
+        (is (str/starts-with? (sci/eval-string* ctx "VERSION") "1."))
+        (is (str/starts-with? (sci/eval-string* ctx "ys.v1/VERSION") "1.")))
+      (testing "the v1 umbrella import aliases only std, str and math"
+        (is (not (alias? ctx "str")))
+        (sci/eval-string* ctx "(use v1)")
+        (doseq [alias ["std" "str" "math"]]
+          (is (alias? ctx alias) (str "v1 umbrella aliases " alias)))
+        (doseq [alias ["json" "fs" "io" "cli"]]
+          (is (not (alias? ctx alias)) (str "v1 umbrella skips " alias)))
+        (is (= "OK" (sci/eval-string* ctx "(str/upper-case \"ok\")")))
+        (is (thrown? Exception (sci/eval-string* ctx "(json/dump {})")))
+        (is (= "{}" (sci/eval-string* ctx "(use json) (json/dump {})")))
+        (is (thrown-with-msg? Exception #"does not accept modifiers"
+              (sci/eval-string* (runtime/init-context 1) "(use v1 :all)"))))
+      (testing "v1 starts with the core alias"
+        (is (= "a-b" (sci/eval-string* (runtime/init-context 1)
+                       "(core/str \"a\" \"-\" \"b\")"))))
+      (testing "fully qualified clojure names still resolve in v1"
+        (is (= "a,b" (sci/eval-string* ctx
+                       "(clojure.string/join \",\" [\"a\" \"b\"])")))
+        (is (resolves? ctx "clojure.walk/postwalk")))
+      (testing "third party namespaces are gone from v1"
+        (doseq [sym '[java-time/instant babashka.pods/load-pod
+                      babashka.pods.sci/load-pod]]
+          (is (not (resolves? ctx sym)) (str "v1 hides " sym))
+          (is (resolves? (fresh-context) sym) (str "v0 keeps " sym))))
+      (testing "cli is a public module in v1"
+        (is (map? (sci/eval-string* ctx
+                    "(use cli) (cli/parse-opts [] [])")))))
+    (testing "a v0 build has no v1 context"
+      (is (thrown-with-msg? Exception #"v1 is not supported by this ys"
+            (runtime/init-context 1)))
+      (is (thrown-with-msg? Exception #"v1 is not supported by this ys"
+            (sci/eval-string* (fresh-context) "(use v1)"))))))
+
 (deftest uses-public-modules
   (testing "public modules are absent from a new context"
     (let [ctx (fresh-context)]
       (doseq [module (keys manifest/modules)]
-        (is (not (contains? runtime/namespaces module))
+        (is (not (contains? (runtime/namespaces 0) module))
           (str "module is not preloaded: " module))
         (is (nil? (sci/find-ns ctx module))
           (str "module is absent: " module)))))
@@ -204,12 +254,12 @@
   ["test/runtime.yaml"]
   {:pick #(test/has-keys? [:ys :eval] %1)
    :test (fn [test]
-           (reset! global/stream-anchors_ {})
-           (reset! global/doc-anchors_ {})
-           (reset! global/stream-values [])
+           (reset! engine/stream-anchors_ {})
+           (reset! engine/doc-anchors_ {})
+           (reset! engine/stream-values [])
            (-> test
              :ys
-             (->> (str (when-not (:raw test) "!ys-0\n")))
+             (->> (str (when-not (:raw test) (str (test/ys-tag test) "\n"))))
              compiler/compile
              runtime/eval-string))
    :want (fn [test]

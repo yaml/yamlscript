@@ -130,7 +130,7 @@ def build_runtime(source, revision, ys, ys_revision, gloat, gloat_revision,
     directory = cache / "builds" / key
     directory.mkdir(parents=True, exist_ok=True)
     meta = directory / "build.json"
-    version = re.search(r"(?m)^version:\s*(\S+)", (ys / "Meta").read_text())[1]
+    version = re.search(r"(?m)^  v0:\s*(\S+)", (ys / "Meta").read_text())[1]
     suffix = ".exe" if go_env["GOOS"] == "windows" else ""
     binary = directory / f"ys-{version}{suffix}"
     if not rebuild and meta.exists() and binary.exists():
@@ -315,7 +315,7 @@ def compare(args, ys_live, cache):
     # Resolve both revisions before installing dependencies or compiling.
     old_revision = commit(glj_live, args.old)
     new_revision = commit(glj_live, args.new)
-    version = re.search(r"(?m)^version:\s*(\S+)",
+    version = re.search(r"(?m)^  v0:\s*(\S+)",
                         run(["git", "-C", str(ys_live), "show", "HEAD:Meta"]))[1]
     oracle = (args.graalvm_bin or ys_live / f"ys/bin/ys-{version}-graalvm").resolve()
     if not oracle.is_file() or not os.access(oracle, os.X_OK):

@@ -5,8 +5,9 @@
   (:require
    [clojure.test :refer [deftest is testing]]
    [ys.v0]
-   [ys.v0.ys :as ys]
-   [ys.v0.manifest :as manifest]))
+   [yamlscript.ys :as ys]
+   [yamlscript.manifest :as manifest]
+   [yamlscript.v0.manifest :as v0-manifest]))
 
 ;; Symbols the compiler emits that must resolve after (ys.v0/init)
 (def compiled-output-syms
@@ -71,12 +72,12 @@
           (str "symbol resolves: " sym))))
 
     (testing "every manifest export resolves"
-      (doseq [sym (manifest/exported-syms)]
+      (doseq [sym (manifest/exported-syms (:refers v0-manifest/config))]
         (is (some? (ns-resolve scratch sym))
           (str "manifest export resolves: " sym))))
 
     (testing "runtime vars are bound"
-      (doseq [sym manifest/runtime-vars]
+      (doseq [sym (:runtime-vars v0-manifest/config)]
         (is (some? (ns-resolve scratch sym))
           (str "runtime var resolves: " sym)))
       (is (map? @(ns-resolve scratch 'ENV)))
@@ -84,7 +85,7 @@
       (is (= ys.v0/VERSION @(ns-resolve scratch 'VERSION))))
 
     (testing "public modules are not aliased"
-      (doseq [module (keys manifest/modules)]
+      (doseq [module (keys (:modules v0-manifest/config))]
         (is (nil? (get (ns-aliases scratch) module))
           (str "module requires import: " module))))))
 

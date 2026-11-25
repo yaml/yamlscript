@@ -60,9 +60,9 @@
   (:require
    [clojure.set :as set]
    [clojure.string :as str]
-   [ys.v0.common]
-   [ys.v0.util :as util]
-   [yamlscript.re :as re])
+   [yamlscript.common]
+   [yamlscript.util :as util]
+   [yamlscript.lex :as re])
   (:refer-clojure :exclude [resolve]))
 
 (declare

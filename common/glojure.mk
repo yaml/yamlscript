@@ -1,3 +1,13 @@
+# Development checkouts under repos/ take precedence over the pinned
+# releases below, the way Gloat itself prefers its repos/ys-vN-glj.
+# Only committed work counts: the runtime is fetched at the checkout's
+# HEAD commit. Set GLOAT-LOCAL-DIR or YS-GLJ-LOCAL-DIR to empty on the
+# make command line to build from the pins with the checkouts present.
+GLOAT-LOCAL-DIR ?= $(wildcard $(ROOT)/repos/gloat)
+ifneq ($(GLOAT-LOCAL-DIR),)
+GLOAT-DIR ?= $(GLOAT-LOCAL-DIR)
+endif
+
 GLOAT-VERSION := 0.1.93
 include $(MAKES)/gloat.mk
 GLOJURE-VERSION := 0.7.24
@@ -55,6 +65,8 @@ GO-YAML-SRC-DIR := $(ROOT)/.cache/glojure-parser/go-yaml-$(GO-YAML-REF)
 GO-YAML-STAMP := $(GO-YAML-SRC-DIR)/.fetched
 GO-YAML-GENERATED-DIR := $(ROOT)/internal/goyamlparser
 GO-YAML-GENERATED-STAMP := $(GO-YAML-GENERATED-DIR)/.generated
+# The prepare scripts are YS programs. They run under the released ys that
+# Makes installs as YS (common/vars.mk), not under the ys being built.
 GO-YAML-PREPARE := $(ROOT)/core/gloat/prepare-go-yaml-parser
 
 GLOJURE-SRC-DIR := $(ROOT)/.cache/glojure-src
@@ -69,64 +81,80 @@ GLOJURE-STDLIB-DIR := $(GLOJURE-UPSTREAM-DIR)/pkg/stdlib
 
 # Always prepare the runtime from this YAMLScript checkout. This picks up
 # the version bump performed by make release without needing a published JAR.
+# The runtime module is ys-v$(YS_API_VERSION)-glj; each track pins its own ref.
 YS-V0-GLJ-REF := 62e6ef1df74de2aaaa510a5428a71b5379b8ec90
-YS-V0-GLJ-REPO ?= https://github.com/gloathub/ys-v0-glj
-YS-V0-SOURCE ?= $(ROOT)/core/src
+YS-V1-GLJ-REF :=
+YS-GLJ-LOCAL-DIR ?= $(wildcard $(ROOT)/repos/ys-v$(YS_API_VERSION)-glj)
+ifneq ($(YS-GLJ-LOCAL-DIR),)
+YS-GLJ-REPO ?= $(YS-GLJ-LOCAL-DIR)
+YS-GLJ-REF := $(shell git -C '$(YS-GLJ-LOCAL-DIR)' rev-parse HEAD)
+else
+YS-GLJ-REF := $(YS-V$(YS_API_VERSION)-GLJ-REF)
+endif
+YS-GLJ-REPO ?= https://github.com/gloathub/ys-v$(YS_API_VERSION)-glj
+GLOAT-BUILD-REF := $(if $(GLOAT-LOCAL-DIR),$(shell \
+  git -C '$(GLOAT-LOCAL-DIR)' rev-parse HEAD),$(GLOAT-VERSION))
+YS-SOURCE ?= $(ROOT)/core/lib
 GLOJURE-BUILD-DIR := $(or $(GLOJURE_DIR),$(GLOJURE-UPSTREAM-DIR))
 GLOJURE-BUILD-REF := $(if $(GLOJURE_DIR),$(shell \
   git -C '$(GLOJURE_DIR)' rev-parse HEAD),$(GLOJURE-VERSION))
 GLOJURE-BUILD-GLJ := $(or $(wildcard \
   $(GLOJURE_DIR)/bin/$(subst /,_,$(HOST-GLOAT-PLATFORM))/glj \
   $(GLOJURE_DIR)/bin/$(subst /,_,$(HOST-GLOAT-PLATFORM))/glj.exe),$(GLJ))
-YS-V0-GLJ-CACHE-KEY := $(YS-V0-GLJ-REF)-$(YS_VERSION)-$(GLOJURE-BUILD-REF)
-YS-V0-GLJ-DIR ?= $(ROOT)/.cache/ys-v0-glj/$(YS-V0-GLJ-CACHE-KEY)
-YS-V0-GLJ-FETCHED := $(YS-V0-GLJ-DIR)/.fetched
-YS-V0-GLJ-PREPARED := $(YS-V0-GLJ-DIR)/.prepared
-YS-V0-SOURCES := \
-  $(wildcard $(YS-V0-SOURCE)/ys/*.clj*) \
-  $(wildcard $(YS-V0-SOURCE)/ys/v0/*.clj*) \
-  $(YS-V0-SOURCE)/yamlscript/regex.cljc
+YS-GLJ-CACHE-KEY := $(YS-GLJ-REF)-$(YS_VERSION)-$(GLOJURE-BUILD-REF)
+YS-GLJ-DIR ?= $(ROOT)/.cache/ys-v$(YS_API_VERSION)-glj/$(YS-GLJ-CACHE-KEY)
+YS-GLJ-FETCHED := $(YS-GLJ-DIR)/.fetched
+YS-GLJ-PREPARED := $(YS-GLJ-DIR)/.prepared
+YS-SOURCES := \
+  $(wildcard $(YS-SOURCE)/ys/*.clj*) \
+  $(wildcard $(YS-SOURCE)/ys/v[0-9]*/*.clj*) \
+  $(wildcard $(YS-SOURCE)/yamlscript/*.clj*) \
+  $(wildcard $(YS-SOURCE)/yamlscript/v[0-9]*/*.clj*)
 
 # Explicit command-line variables are inherited by Gloat's own make process.
 # Keep these overrides on the compiler invocation, not on unrelated submakes.
 GLOAT-PINNED-MAKE = $(MAKE) --no-print-directory \
   GLOJURE-VERSION=$(GLOJURE-VERSION) \
   GLOJURE_DIR='$(GLOJURE-BUILD-DIR)' \
-  YS-V0-GLJ-DIR='$(YS-V0-GLJ-DIR)' \
-  YS-V0-GLJ-DEV-DIR='$(YS-V0-GLJ-DIR)'
+  YS-API=$(YS_API_VERSION) \
+  YS-GLJ-DIR='$(YS-GLJ-DIR)' \
+  YS-GLJ-DEV-DIR='$(YS-GLJ-DIR)'
 
-$(YS-V0-GLJ-FETCHED):
-	rm -rf '$(YS-V0-GLJ-DIR).tmp'
-	mkdir -p '$(dir $(YS-V0-GLJ-DIR))'
-	git init '$(YS-V0-GLJ-DIR).tmp'
-	git -C '$(YS-V0-GLJ-DIR).tmp' fetch --depth=1 \
-	  '$(YS-V0-GLJ-REPO)' '$(YS-V0-GLJ-REF)'
-	test "$$(git -C '$(YS-V0-GLJ-DIR).tmp' rev-parse FETCH_HEAD)" \
-	  = '$(YS-V0-GLJ-REF)'
-	git -C '$(YS-V0-GLJ-DIR).tmp' checkout --detach FETCH_HEAD
-	rm -rf '$(YS-V0-GLJ-DIR)'
-	mv '$(YS-V0-GLJ-DIR).tmp' '$(YS-V0-GLJ-DIR)'
+$(YS-GLJ-FETCHED):
+	$(if $(YS-GLJ-REF),,$(error YS-V$(YS_API_VERSION)-GLJ-REF is not set))
+	rm -rf '$(YS-GLJ-DIR).tmp'
+	mkdir -p '$(dir $(YS-GLJ-DIR))'
+	git init '$(YS-GLJ-DIR).tmp'
+	git -C '$(YS-GLJ-DIR).tmp' fetch --depth=1 \
+	  '$(YS-GLJ-REPO)' '$(YS-GLJ-REF)'
+	test "$$(git -C '$(YS-GLJ-DIR).tmp' rev-parse FETCH_HEAD)" \
+	  = '$(YS-GLJ-REF)'
+	git -C '$(YS-GLJ-DIR).tmp' checkout --detach FETCH_HEAD
+	rm -rf '$(YS-GLJ-DIR)'
+	mv '$(YS-GLJ-DIR).tmp' '$(YS-GLJ-DIR)'
 	touch '$@'
 
-$(YS-V0-GLJ-PREPARED): $(YS-V0-GLJ-FETCHED) $(YS-V0-SOURCES) \
+$(YS-GLJ-PREPARED): $(YS-GLJ-FETCHED) $(YS-SOURCES) \
   $(GLOJURE-UPSTREAM-STAMP) $(GLOJURE-BUILD-GLJ) $(GO) $(PERL) \
   $(ROOT)/Meta $(ROOT)/common/glojure.mk
-	cd '$(YS-V0-GLJ-DIR)' && env -u GOROOT -u ROOT \
+	cd '$(YS-GLJ-DIR)' && env -u GOROOT -u ROOT \
 	  GLJ='$(abspath $(GLOJURE-BUILD-GLJ))' \
 	  GLOJURE_SRC='$(GLOJURE-BUILD-DIR)' \
 	  GO='$(abspath $(GO))' PERL='$(PERL-CMD)' \
-	  YS_V0_VERSION='$(YS_VERSION)' YS_V0_SOURCE='$(YS-V0-SOURCE)' \
+	  YS_API_VERSION='$(YS_API_VERSION)' YS_VERSION='$(YS_VERSION)' \
+	  YS_SOURCE='$(YS-SOURCE)' \
 	  bash script/generate
-	printf '%s\n' 'gloat=$(GLOAT-VERSION)' \
-	  'glojure=$(GLOJURE-VERSION)' 'ys-v0-glj=$(YS-V0-GLJ-REF)' \
+	printf '%s\n' 'gloat=$(GLOAT-BUILD-REF)' \
+	  'glojure=$(GLOJURE-VERSION)' 'ys-v$(YS_API_VERSION)-glj=$(YS-GLJ-REF)' \
 	  'yamlscript=$(YS_VERSION)' > '$@'
 
-prepare-glojure-runtime: $(YS-V0-GLJ-PREPARED)
+prepare-glojure-runtime: $(YS-GLJ-PREPARED)
 
-glojure-build-info: $(YS-V0-GLJ-PREPARED)
-	@cat '$(YS-V0-GLJ-PREPARED)'
-	@printf '%s\n' 'runtime-dir=$(YS-V0-GLJ-DIR)' \
-	  'glojure-dir=$(GLOJURE-BUILD-DIR)'
+glojure-build-info: $(YS-GLJ-PREPARED)
+	@cat '$(YS-GLJ-PREPARED)'
+	@printf '%s\n' 'runtime-dir=$(YS-GLJ-DIR)' \
+	  'glojure-dir=$(GLOJURE-BUILD-DIR)' \
+	  'gloat-dir=$(GLOAT-DIR)'
 
 TOOLS-CLI-VERSION := 1.0.219
 TOOLS-CLI-JAR := \
@@ -141,16 +169,19 @@ GLOJURE-TOOLS-CLI-CLJC := \
 GLOJURE-TOOLS-CLI-SRC := \
   $(GLOJURE-SRC-DIR)/vendor/clojure/tools/cli.clj
 GLOJURE-COMPILER-NAMES := \
-  re ast composer resolver references ysreader builder transformers transformer \
+  lex ast composer resolver references ysreader builder transformers transformer \
   constructor printer
 GLOJURE-COMPILER-SRCS := \
   $(GLOJURE-COMPILER-NAMES:%=$(GLOJURE-SRC-DIR)/yamlscript/%.clj)
-GLOJURE-IPC-SRC := $(GLOJURE-SRC-DIR)/ys/v0/ipc.clj
-GLOJURE-REFERENCE-SRC := $(GLOJURE-SRC-DIR)/ys/v0/reference.clj
-GLOJURE-GLOBAL-SRC := $(GLOJURE-SRC-DIR)/ys/v0/global.clj
-GLOJURE-PPRINT-SRC := $(GLOJURE-SRC-DIR)/ys/v0/pprint.clj
+GLOJURE-IPC-SRC := $(GLOJURE-SRC-DIR)/yamlscript/ipc.clj
+GLOJURE-REFERENCE-SRC := $(GLOJURE-SRC-DIR)/yamlscript/reference.clj
+GLOJURE-GLOBAL-SRC := $(GLOJURE-SRC-DIR)/yamlscript/global.clj
+GLOJURE-PPRINT-SRC := $(GLOJURE-SRC-DIR)/yamlscript/pprint.clj
 GLOJURE-TAPTEST-SRC := \
   $(GLOJURE-SRC-DIR)/yamlscript/module/taptest.clj
+GLOJURE-VERSION-SRC := $(GLOJURE-SRC-DIR)/yamlscript/version.clj
+GLOJURE-API-VERSION-STAMP := \
+  $(GLOJURE-SRC-DIR)/yamlscript/.api-version-$(YS_API_VERSION)
 GLOJURE-DEPS-CLJC-NAMES := \
   grenadine/version \
   grenadine/gitlibs \
@@ -183,20 +214,21 @@ GLOJURE-SRCS := \
   $(GLOJURE-REFERENCE-SRC) \
   $(GLOJURE-PPRINT-SRC) \
   $(GLOJURE-TAPTEST-SRC) \
-  $(ROOT)/core/src-glojure/yamlscript/module/csv.clj \
-  $(ROOT)/core/src-glojure/yamlscript/module/fs.clj \
-  $(ROOT)/core/src-glojure/yamlscript/module/http.clj \
-  $(ROOT)/core/src-glojure/yamlscript/module/io.clj \
-  $(ROOT)/core/src-glojure/yamlscript/module/pprint.clj \
-  $(ROOT)/core/src-glojure/yamlscript/module/pods.clj \
-  $(ROOT)/core/src-glojure/yamlscript/global.clj \
-  $(ROOT)/core/src-glojure/yamlscript/parser.clj \
-  $(ROOT)/core/src-glojure/yamlscript/process.clj \
-  $(ROOT)/core/src-glojure/yamlscript/regex.clj \
+  $(ROOT)/core/glj/yamlscript/module/csv.clj \
+  $(ROOT)/core/glj/yamlscript/module/fs.clj \
+  $(ROOT)/core/glj/yamlscript/module/http.clj \
+  $(ROOT)/core/glj/yamlscript/module/io.clj \
+  $(ROOT)/core/glj/yamlscript/module/pprint.clj \
+  $(ROOT)/core/glj/yamlscript/module/pods.clj \
+  $(ROOT)/core/glj/yamlscript/engine.clj \
+  $(ROOT)/core/glj/yamlscript/parser.clj \
+  $(ROOT)/core/glj/yamlscript/process.clj \
+  $(ROOT)/core/glj/yamlscript/regex.clj \
+  $(GLOJURE-VERSION-SRC) \
   $(GLOJURE-COMPILER-SRCS) \
-  $(ROOT)/core/src-glojure/yamlscript/compiler.clj \
-  $(ROOT)/core/src/ys/v0/imports.clj \
-  $(ROOT)/core/src-glojure/yamlscript/runtime.clj
+  $(ROOT)/core/glj/yamlscript/compiler.clj \
+  $(ROOT)/core/lib/yamlscript/imports.clj \
+  $(ROOT)/core/glj/yamlscript/runtime.clj
 
 $(GLOJURE-UPSTREAM-STAMP):
 	rm -rf '$(GLOJURE-UPSTREAM-DIR).tmp'
@@ -221,45 +253,61 @@ $(GO-YAML-STAMP):
 	touch '$@'
 
 $(GO-YAML-GENERATED-STAMP): \
-  $(GO-YAML-STAMP) $(GO-YAML-PREPARE) $(PERL)
-	PERL=$(PERL-CMD) bash $(GO-YAML-PREPARE) \
+  $(GO-YAML-STAMP) $(GO-YAML-PREPARE) $(YS)
+	$(YS) $(GO-YAML-PREPARE) \
 	  $(GO-YAML-SRC-DIR) $(GO-YAML-GENERATED-DIR)
 	touch '$@'
 
 $(GLOJURE-SRC-DIR)/yamlscript/%.clj: \
-  $(ROOT)/core/src/yamlscript/%.clj $(GLOJURE-SRC-PREPARE) $(PERL)
-	$(PERL-CMD) $(GLOJURE-SRC-PREPARE) $< $@
+  $(ROOT)/core/src/yamlscript/%.clj $(GLOJURE-SRC-PREPARE) $(YS)
+	$(YS) $(GLOJURE-SRC-PREPARE) $< $@
 
 $(GLOJURE-IPC-SRC): \
-  $(ROOT)/core/src/ys/v0/ipc.cljc $(GLOJURE-SRC-PREPARE) $(PERL)
-	$(PERL-CMD) $(GLOJURE-SRC-PREPARE) $< $@
+  $(ROOT)/core/lib/yamlscript/ipc.cljc $(GLOJURE-SRC-PREPARE) $(YS)
+	$(YS) $(GLOJURE-SRC-PREPARE) $< $@
 
 $(GLOJURE-REFERENCE-SRC): \
-  $(ROOT)/core/src/ys/v0/reference.cljc $(GLOJURE-SRC-PREPARE) $(PERL)
-	$(PERL-CMD) $(GLOJURE-SRC-PREPARE) $< $@
+  $(ROOT)/core/lib/yamlscript/reference.cljc $(GLOJURE-SRC-PREPARE) $(YS)
+	$(YS) $(GLOJURE-SRC-PREPARE) $< $@
 
 $(GLOJURE-GLOBAL-SRC): \
-  $(ROOT)/core/src/ys/v0/global.clj $(GLOJURE-SRC-PREPARE) $(PERL)
-	$(PERL-CMD) $(GLOJURE-SRC-PREPARE) $< $@
+  $(ROOT)/core/lib/yamlscript/global.clj $(GLOJURE-SRC-PREPARE) $(YS)
+	$(YS) $(GLOJURE-SRC-PREPARE) $< $@
 
 $(GLOJURE-PPRINT-SRC): \
-  $(ROOT)/core/src/ys/v0/pprint.cljc $(GLOJURE-SRC-PREPARE) $(PERL)
-	$(PERL-CMD) $(GLOJURE-SRC-PREPARE) $< $@
+  $(ROOT)/core/lib/yamlscript/pprint.cljc $(GLOJURE-SRC-PREPARE) $(YS)
+	$(YS) $(GLOJURE-SRC-PREPARE) $< $@
 
 $(GLOJURE-TAPTEST-SRC): \
-  $(ROOT)/core/src/ys/v0/taptest.clj $(GLOJURE-SRC-PREPARE) $(PERL) \
+  $(ROOT)/core/lib/yamlscript/taptest.clj $(GLOJURE-SRC-PREPARE) $(PERL) \
   $(ROOT)/common/glojure.mk
 	mkdir -p $(dir $@)
 	$(PERL-CMD) -pe \
-	  's/^\(ns ys\.v0\.taptest\b/(ns yamlscript.module.taptest/' \
+	  's/^\(ns yamlscript\.taptest\b/(ns yamlscript.module.taptest/' \
 	  $< > $@
+
+# The API version (make var api=N) is baked into the Gloat builds here.
+# The stamp file is named after it so that version.clj is regenerated (and
+# the binaries rebuilt) when a build switches tracks.
+$(GLOJURE-VERSION-SRC): \
+  $(ROOT)/core/src/yamlscript/version.clj $(GLOJURE-API-VERSION-STAMP) \
+  $(PERL) $(ROOT)/common/glojure.mk
+	mkdir -p $(dir $@)
+	$(PERL-CMD) -pe \
+	  's/^(\(def api-version-default )\d+/$${1}$(YS_API_VERSION)/' \
+	  $< > $@
+
+$(GLOJURE-API-VERSION-STAMP):
+	mkdir -p $(dir $@)
+	$(RM) $(dir $@).api-version-*
+	touch $@
 
 $(GLOJURE-DEPS-CLJC-SRCS): \
   $(GLOJURE-SRC-DIR)/vendor/%.clj: \
-  $(GLOJURE-UPSTREAM-STAMP) $(GLOJURE-SRC-PREPARE) $(PERL) \
+  $(GLOJURE-UPSTREAM-STAMP) $(GLOJURE-SRC-PREPARE) $(YS) \
   $(ROOT)/common/glojure.mk
 	test -f $(GLOJURE-STDLIB-DIR)/$*.cljc
-	$(PERL-CMD) $(GLOJURE-SRC-PREPARE) \
+	$(YS) $(GLOJURE-SRC-PREPARE) \
 	  $(GLOJURE-STDLIB-DIR)/$*.cljc $@
 
 $(GLOJURE-DEPS-FACADE): \
@@ -286,8 +334,8 @@ $(GLOJURE-TOOLS-CLI-CLJC): \
 	    $@
 
 $(GLOJURE-TOOLS-CLI-SRC): \
-  $(GLOJURE-TOOLS-CLI-CLJC) $(GLOJURE-SRC-PREPARE) $(PERL)
-	$(PERL-CMD) $(GLOJURE-SRC-PREPARE) $< $@
+  $(GLOJURE-TOOLS-CLI-CLJC) $(GLOJURE-SRC-PREPARE) $(YS)
+	$(YS) $(GLOJURE-SRC-PREPARE) $< $@
 
 $(GLOJURE-PREPARED-STAMP): \
   $(GLOJURE-SRCS) $(GO-YAML-GENERATED-STAMP)

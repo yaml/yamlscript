@@ -131,7 +131,7 @@ class BuildCacheTest(unittest.TestCase):
             root = Path(temp)
             ys, source = root / "ys", root / "glojure"
             ys.mkdir()
-            (ys / "Meta").write_text("version: 0.3.5\n")
+            (ys / "Meta").write_text("version:\n  v0: 0.3.5\n")
             oracle = root / "graalvm"
             oracle.write_bytes(b"bootstrap")
             go_env = dict(GOVERSION="go1.24.0", GOOS="linux", GOARCH="amd64",

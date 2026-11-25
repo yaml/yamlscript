@@ -5,7 +5,7 @@
   (:require
    [clojure.string :as str]
    [clojure.walk :as walk]
-   [ys.v0.common]
+   [yamlscript.common]
    [yamlscript.compiler :as compiler]
    [yamltest.core :as test]))
 

@@ -6,6 +6,7 @@
    [babashka.fs :as fs]
    [babashka.process :as process]
    [clojure.data.json :as json]
+   [clojure.string :as str]
    [clojure.test :refer [deftest is testing]]
    [yamlscript.util.install :as util]
    [yamlscript.util-platform :as platform]))
@@ -31,7 +32,8 @@
         (spit (str source "/ys-" version) "executable payload")
         (util/run! ctx "chmod" "755" (str source "/ys-" version))
         (fs/create-sym-link (str source "/ys") (str "ys-" version))
-        (fs/create-sym-link (str source "/ys-0") (str "ys-" version))
+        (fs/create-sym-link (str source "/ys-" (util/major version))
+          (str "ys-" version))
         (spit (str source "/ys-sh-" version) "obsolete helper")
         (spit (str source "/ys-" version "-build-report.html") "report"))
       (do
@@ -51,7 +53,30 @@
           (util/release-asset info "ys" ["linux" "x64"]))))
   (is (= ["macos" "arm64"]
         (:platform (util/archive-info "ys-0.3.7-macos-aarch64.tar.xz"))))
-  (is (thrown? Exception (util/archive-info "unknown.tar.xz"))))
+  (is (= "1.0.0-alpha.1"
+        (:version (util/archive-info "ys-1.0.0-alpha.1-linux-x64.tar.xz"))))
+  (is (thrown? Exception (util/archive-info "unknown.tar.xz")))
+  (is (= "0" (util/major "0.3.7")))
+  (is (= "ys.v1" (util/runtime-ns "1.0.0-alpha.1"))))
+
+(deftest release-tracks
+  ;; GitHub lists releases newest first; each binary follows its own
+  ;; major, so a v1 alpha follows the 1.x prereleases and v0 the 0.x
+  ;; releases.
+  (let [releases [{"tag_name" "1.0.0-alpha.1"} {"tag_name" "0.3.8"}
+                  {"tag_name" "1.0.0-alpha.0"} {"tag_name" "0.3.7"}]
+        ctx {:run (fn [argv]
+                    (is (= (str util/release-api "?per_page=100") (last argv)))
+                    {:exit 0 :out (json/write-str releases)})
+             :json json/read-str
+             :env {}}]
+    (is (= "0.3.8" (get (util/release-info ctx "0.3.7") "tag_name")))
+    (is (= "1.0.0-alpha.1"
+          (get (util/release-info ctx "1.0.0-alpha.0") "tag_name")))
+    (is (thrown-with-msg? Exception #"No 2.x release"
+          (util/release-info ctx "2.0.0")))
+    (is (thrown-with-msg? Exception #"Invalid VERSION"
+          (util/release-info (assoc ctx :env {"VERSION" "latest"}) "0.3.7")))))
 
 (deftest local-installation
   (with-directory [dir ctx]
@@ -64,6 +89,14 @@
       (is (fs/sym-link? (str bin "/ys")))
       (is (= #{"ys" "ys-0" "ys-0.3.7"}
             (set ((:entries ctx) bin))))
+      (testing "a v1 prerelease installs beside v0"
+        (let [archive (fixture ctx dir "ys" "1.0.0-alpha.1")
+              ctx (update ctx :env assoc "TARBALL" archive)]
+          (util/run-installer ctx :upgrade "1.0.0-alpha.1")
+          (is (= #{"ys" "ys-0" "ys-0.3.7" "ys-1" "ys-1.0.0-alpha.1"}
+                (set ((:entries ctx) bin))))
+          (is (= (str dir "/prefix/bin/ys-1.0.0-alpha.1")
+                (str (fs/real-path (str bin "/ys")))))))
       (testing "same-version reinstall replaces aliases, not their targets"
         (spit (str dir "/unrelated") "untouched")
         (fs/delete (str bin "/ys"))
@@ -94,8 +127,9 @@
                   (cond
                     (= ["uname" "-s"] argv) {:exit 0 :out "Linux"}
                     (= ["uname" "-m"] argv) {:exit 0 :out "x86_64"}
-                    (= ["curl" "-fsSL" (str util/release-api "/latest")] argv)
-                    {:exit 0 :out (json/write-str info)}
+                    (= ["curl" "-fsSL" (str util/release-api "?per_page=100")]
+                      argv)
+                    {:exit 0 :out (json/write-str [info])}
                     (= "curl" (first argv)) {:exit 22 :out "" :err "HTTP 404"}
                     :else (run argv))))]
       (is (thrown-with-msg? Exception #"HTTP 404"
@@ -186,7 +220,9 @@
                   (if (= "curl" (first argv))
                     (if (= 3 (count argv))
                       (do (swap! urls conj (last argv))
-                          {:exit 0 :out (json/write-str info)})
+                          {:exit 0 :out (json/write-str
+                                          (if (str/includes? (last argv) "?")
+                                            [info] info))})
                       (do (swap! downloads conj (last argv))
                           (run ["cp" (last argv) (nth argv 5)])))
                     (run argv))))]
@@ -198,7 +234,7 @@
         (reset! downloads [])
         (util/run-installer (update ctx :env merge settings) command "0.3.7")
         (is (= expected @downloads)))
-      (is (every? #{(str util/release-api "/latest")} @urls))
+      (is (every? #{(str util/release-api "?per_page=100")} @urls))
       (util/run-installer (update ctx :env assoc "VERSION" "0.3.7")
         :install "0.3.7")
       (is (= (str util/release-api "/tags/0.3.7") (last @urls)))

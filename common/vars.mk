@@ -30,9 +30,37 @@ override PATH := $(ROOT)/util:$(ROOT)/ys/bin:$(LOCAL-BIN):$(PATH)
 
 export YAMLSCRIPT_ROOT ?= $(ROOT)
 
-export API_VERSION := 0
-export YS_VERSION := $(shell grep '^version:' $(ROOT)/Meta | cut -d' ' -f2)
+# YS is released as two tracks, v0 (0.x.y) and v1 (1.x.y and its alphas),
+# from this one source tree. The major version (API) is a build parameter:
+#
+#   make build api=1          # build the v1 track
+#   make test api=1
+#
+# YS_API_VERSION in the environment (used by CI) is the default. Each track
+# has its own version under `version:` in Meta.
+api ?= $(or $(YS_API_VERSION),0)
+export YS_API_VERSION := $(api)
+export YS_V0_VERSION := $(lastword $(shell grep "^  v0: " $(ROOT)/Meta))
+export YS_V1_VERSION := $(lastword $(shell grep "^  v1: " $(ROOT)/Meta))
+export YS_VERSION := $(YS_V$(YS_API_VERSION)_VERSION)
+ifeq (,$(YS_VERSION))
+$(error Invalid api=$(YS_API_VERSION) (no v$(YS_API_VERSION) version in Meta))
+endif
 YAMLSCRIPT_VERSION := $(YS_VERSION)
+# A prerelease build (1.0.0-alpha.0) runs only when
+# YS_USE_UNSTABLE_VERSION names its exact version, and a release build
+# refuses a stale setting of its own major. Export it for a prerelease
+# track and keep a stale shell setting away from a release track.
+ifneq (,$(findstring -,$(YS_VERSION)))
+export YS_USE_UNSTABLE_VERSION := $(YS_VERSION)
+else
+unexport YS_USE_UNSTABLE_VERSION
+endif
+# The lein projects (core, ys, libys) and the jars they build keep the v0
+# version until 1.0.0 is stable:
+export CORE_VERSION := $(YS_V0_VERSION)
+# JVM and GraalVM builds learn the API version from a system property:
+export JVM_OPTS += -Dys.api.version=$(YS_API_VERSION)
 
 GLOAT-TARGET-OS := $(firstword $(subst /, ,$(GLOAT_PLATFORM)))
 TARGET-OS := $(or $(GLOAT-TARGET-OS),$(OS-NAME))

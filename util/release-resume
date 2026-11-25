@@ -16,7 +16,8 @@ $test_id //= '';
 $skip //= 'false';
 $mode =~ /\A(?:plan|platforms|retry-platforms|wheels|verify)\z/
     or fail('Usage: release-resume MODE VERSION BUILD_RUN [TEST_RUN] [SKIP]');
-$version =~ /\A0\.[0-9]+\.[0-9]+\z/ or fail('Invalid release version');
+my ($api) = $version =~ /\A([0-9]+)\.[0-9]+\.[0-9]+(?:-alpha\.[0-9]+)?\z/
+    or fail('Invalid release version');
 $build_id =~ /\A[0-9]+\z/ or fail('Invalid artifact run ID');
 !length($test_id) || $test_id =~ /\A[0-9]+\z/
     or fail('Invalid validation run ID');
@@ -42,7 +43,7 @@ sub run_jobs {
     $sha =~ /\A[0-9a-f]{40}\z/ or fail("Invalid source SHA for run $id");
     my $meta = decode_base64(gh_output('api',
         "repos/yaml/yamlscript/contents/Meta?ref=$sha", '--jq', '.content'));
-    $meta =~ /^version: \Q$version\E\s*$/m
+    $meta =~ /^  v$api: \Q$version\E\s*$/m
         or fail("Workflow run $id is not for version $version");
     my %jobs;
     for my $job (@{$run->{jobs} // []}) {

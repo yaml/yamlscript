@@ -9,8 +9,14 @@ defaults:
 
 jobs:
   test-linux:
-    name: Test Linux
+    name: Test Linux (v${{ matrix.api }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [0, 1]
+    env:
+      YS_API_VERSION: ${{ matrix.api }}
     steps:
     - name: Checkout code
       uses: actions/checkout@v6
@@ -19,8 +25,14 @@ jobs:
       run: make test-all
 
   test-macos:
-    name: Test macOS
+    name: Test macOS (v${{ matrix.api }})
     runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [0, 1]
+    env:
+      YS_API_VERSION: ${{ matrix.api }}
     steps:
     - name: Checkout code
       uses: actions/checkout@v6
@@ -29,8 +41,14 @@ jobs:
       run: make test-all
 
   test-windows:
-    name: Test Windows
+    name: Test Windows (v${{ matrix.api }})
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [0, 1]
+    env:
+      YS_API_VERSION: ${{ matrix.api }}
     steps:
     - name: Checkout code
       uses: actions/checkout@v6
@@ -48,7 +66,12 @@ jobs:
 
     - name: Smoke test CLI
       run: |
-        version=$(perl -ne 'print $1 if /^version: (.*)/' Meta)
+        api=${YS_API_VERSION:-0}
+        version=$(perl -ne "print \$1 if /^  v$api: (.*)/" Meta)
+        # A prerelease build runs only with its version in this variable:
+        if [[ $version == *-* ]]; then
+          export YS_USE_UNSTABLE_VERSION=$version
+        fi
         ys/bin/ys-$version.exe --version
         result=$(printf 'a: 1\n' | ys/bin/ys-$version.exe --load)
         [[ "$result" == '{"a":1}' ]]

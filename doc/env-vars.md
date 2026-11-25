@@ -27,6 +27,16 @@ separating words.
   Standard proxies such as `read`, `say`, and `pp` also require their owning
   `ys::fs`, `ys::io`, or `ys::pprint` module to be allowed.
 
+* `YS_USE_UNSTABLE_VERSION` - Opts in to an alpha (prerelease) build of `ys`
+  or `libys`.
+  An alpha build refuses to run unless this is set to its exact version (the
+  one `ys --version` prints), so every new alpha asks for a fresh opt in.
+  A release build refuses to run while this names a prerelease of its own
+  major version (a stale setting after upgrading to the stable release), and
+  ignores a setting for another major, so `ys-0` keeps working beside an
+  opted in `ys-1`.
+  `ys --version` and `ys --help` work either way.
+
 * `YS_PRINT=1` - Same as `-p` (`--print`) command line option.
 
 * `YS_STREAM=1` - Same as `-s` (`--stream`) command line option.

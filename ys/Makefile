@@ -42,7 +42,7 @@ TEST-RUN-YS := $(filter-out $(TEST-RUN-BASH),$(wildcard test/*.t))
 YSJ-TMP := .cache/tmp/ysj
 YSJ-BIN-DIR := $(YSJ-TMP)/bin
 YSJ-BIN := $(YSJ-BIN-DIR)/ys
-YSJ-API-BIN := $(YSJ-BIN-DIR)/ys-$(API_VERSION)
+YSJ-API-BIN := $(YSJ-BIN-DIR)/ys-$(YS_API_VERSION)
 YSJ-DOCKER-CONFIG := $(YSJ-TMP)/docker
 
 test-run: export PATH := $(abspath bin):$(PATH)
@@ -62,7 +62,7 @@ install: $(CLI-DEPS)
 	install -m 755 $(CLI-BIN) $(PREFIX)/bin/
 ifneq ($(OS-NAME),windows)
 	ln -fs $(notdir $(CLI-BIN)) \
-	  $(PREFIX)/$(CLI-BIN:%-$(YS_VERSION)=%-$(API_VERSION))
+	  $(PREFIX)/$(CLI-BIN:%-$(YS_VERSION)=%-$(YS_API_VERSION))
 	ln -fs $(notdir $(CLI-BIN)) \
 	  $(PREFIX)/$(CLI-BIN:%-$(YS_VERSION)=%)
 endif
@@ -120,7 +120,7 @@ test-glojure-build-inputs: $(CLI-DEPS) $(PERL)
 	  YS_TEST_CLI='$(abspath $(CLI-BIN-GLOJURE))' \
 	  YS_TEST_VERSION='$(YS_VERSION)' \
 	  YS_TEST_GLJ_VERSION='$(GLOJURE-VERSION)' \
-	  YS_TEST_RUNTIME_REF='$(YS-V0-GLJ-REF)' \
+	  YS_TEST_RUNTIME_REF='$(YS-GLJ-REF)' \
 	  bash test/glojure-build-inputs.bash
 
 ifdef YS_RELEASE_USE_INSTALLED_YS
@@ -206,7 +206,7 @@ GLOAT-CLI-SRCS := \
 
 $(CLI-BIN-GLOJURE): \
   $(GLOAT-RUN-DEPS) $(GLOJURE-PREPARED-STAMP) $(GLOAT-CLI-SRCS) \
-  $(YS-V0-GLJ-PREPARED)
+  $(YS-GLJ-PREPARED)
 	+$(GLOAT-PINNED-MAKE) _build-glojure-cli
 
 _build-glojure-cli:
@@ -222,7 +222,7 @@ _build-glojure-cli:
 	test -x $(CLI-BIN-GLOJURE)
 ifeq (,$(GLOAT-WINDOWS-TARGET)$(GLOAT-WASI-TARGET))
 	ln -fs $(notdir $(CLI-BIN-GLOJURE)) \
-	  $(CLI-BIN-GLOJURE:%-$(YS_VERSION)=%-$(API_VERSION))
+	  $(CLI-BIN-GLOJURE:%-$(YS_VERSION)=%-$(YS_API_VERSION))
 	ln -fs $(notdir $(CLI-BIN-GLOJURE)) \
 	  $(CLI-BIN-GLOJURE:%-$(YS_VERSION)=%)
 endif

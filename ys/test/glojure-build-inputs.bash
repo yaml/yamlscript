@@ -22,9 +22,7 @@ grep -F "$root/.cache/ys-v0-glj/$runtime_ref-" "$temporary/build-info"
 [[ $("$cli" -pe VERSION) == "\"$version\"" ]]
 
 # Simulate the source edits made by make release without changing this checkout.
-mkdir -p "$temporary/source/yamlscript"
-cp -R "$root/core/src/ys" "$temporary/source/"
-cp "$root/core/src/yamlscript/regex.cljc" "$temporary/source/yamlscript/"
+cp -R "$root/core/lib" "$temporary/source"
 test_version=0.0.0-build-test
 export YS_TEST_RELEASE_VERSION=$test_version
 perl -0pi -e \
@@ -33,7 +31,7 @@ perl -0pi -e \
 
 prepare() {
   make --no-print-directory -s -C "$root/ys" glojure-build-info \
-    YS_VERSION="$test_version" YS-V0-SOURCE="$temporary/source" \
+    YS_VERSION="$test_version" YS-SOURCE="$temporary/source" \
     > "$temporary/runtime-info"
 }
 

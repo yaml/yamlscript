@@ -8,10 +8,10 @@
   (:require
    [yamlscript.ast :refer [Key Lst Sym QSym Vec]]
    [yamlscript.references :as references]
-   [ys.v0.common]
+   [yamlscript.common]
    [yamlscript.transformers]
-   [ys.v0.dwim]
-   [ys.v0.util :as util])
+   [yamlscript.dwim]
+   [yamlscript.util :as util])
   (:refer-clojure))
 
 (declare
@@ -26,7 +26,7 @@
 (def transformers-ns (the-ns 'yamlscript.transformers))
 
 (def plus-fn?
-  (-> 'ys.v0.dwim
+  (-> 'yamlscript.dwim
     ns-publics
     keys
     (->> (map str)

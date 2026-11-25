@@ -1,17 +1,28 @@
 #!/usr/bin/env ys-0
 
-use:
-  ys::fs: :as fs
-  ys::str: :as str
-# use: fs str   # change when 0.3.0 is released
+use: fs
 
 ROOT =: ENV.ROOT ||
   die("'ROOT' env var not defined")
 
+# The release track (v0 or v1) is the major version of a version:
+defn version-track(version):
+  major =: re-find(/^\d+/ version)
+  =>: "v$major"
+
 defn main():
   plan =: load("$ROOT/.version.ys")
 
-  each p plan:
+  v-old =: ENV.YS_RELEASE_VERSION_OLD
+  v-new =: ENV.YS_RELEASE_VERSION_NEW
+  track =: version-track(v-new)
+  when track != version-track(v-old):
+    die: "Can't bump '$v-old' to '$v-new' (different tracks)"
+  steps =: plan.get(track) ||
+    die("No '$track' track in .version.ys")
+
+  # The base steps bump the track's version in the shared files:
+  each p concat(plan.base steps):
     vers bump move all =: p.slice(qw(vers bump move all))
     each b bump:
       regx file =: b.slice(qw(regx file))
@@ -19,18 +30,19 @@ defn main():
       each f file:
         f =: "$ROOT/$f"
         text =: f:read
-        m =: re-matcher(regx text)
-        if re-find(m):
+        # re-find on a pattern and text returns the groups; the ys 0.3.7
+        # release that runs this script has no matcher form of re-find.
+        if re-find(regx text):
           do:
-            x m1 m2 =: re-groups(m)
+            x m1 m2 =: re-find(regx text)
             replace =:
               if all:
-                str/replace
-                str/replace-first
+                replace
+                replace1
+            # A function replacement keeps the text literal; ys 0.3.7
+            # has no re-quote-replacement.
             write f:
-              replace:
-                text regx
-                str/re-quote-replacement("$m1$vers$m2")
+              replace: text regx fn([_] "$m1$vers$m2")
             say: "Bumped '$f'"
           warn: +['No Match!!' f regx]
 

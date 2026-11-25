@@ -7,8 +7,10 @@
 (ns yamlscript.composer
   (:require
    [clojure.string :as str]
-   [ys.v0.common]
-   [ys.v0.util :as util])
+   [yamlscript.version :as version]
+   [yamlscript.common]
+   [yamlscript.global :as global]
+   [yamlscript.util :as util])
   (:refer-clojure))
 
 (comment
@@ -30,8 +32,10 @@
 
 (declare compose-events)
 
-; !ys-0               (code)
-; !ys-0:              (data)
+; !ys-0               (code, v0)
+; !ys-0:              (data, v0)
+; !ys-1              (code, v1)
+; !ys-1:             (data, v1)
 ; !yaml               (bare)
 ; !YS-v0              (code)
 ; !YS-v0:             (data)
@@ -41,6 +45,43 @@
 ;; TODO:
 ;; * Support function call tags at top level: !ys-0:first
 
+;; The first ys tag of a stream selects the YS major version and the mode.
+;; A build supports every major version up to its API version, so a v0
+;; build rejects the !ys-1 tags (telling the user to get a v1 build).
+(def ys-tags
+  {"ys-0" [0 "code"]
+   "ys-0:" [0 "data"]
+   "ys-1" [1 "code"]
+   "ys-1:" [1 "data"]
+   ;; The forms below are deprecated:
+   "YS-v0" [0 "code"]
+   "YS-v0:" [0 "data"]
+   "yamlscript/v0" [0 "code"]
+   "yamlscript/v0:" [0 "data"]
+   "yamlscript/v0/bare" [0 "bare"]
+   "yamlscript/v0/data" [0 "data"]
+   "yamlscript/v0/code" [0 "code"]})
+
+(defn supported-ys-tag?
+  "Is the tag a first ys tag that this build supports?"
+  [tag]
+  (boolean
+    (when-let [[major] (get ys-tags tag)]
+      (<= major version/api-version))))
+
+(defn check-ys-tag-major!
+  "Die when the tag (looked up by key, its ys-N prefix) belongs to a
+  major version newer than this build."
+  [key tag]
+  (when-let [[major] (get ys-tags key)]
+    (when (> major version/api-version)
+      (util/die "'!" tag "' needs a v" major " build of ys; "
+        "this is ys " version/version))))
+
+(def first-ys-tags
+  (str "'ys-0', 'ys-0:'"
+    (when (>= version/api-version 1) ", 'ys-1', 'ys-1:'")))
+
 (defn get-ys-tag
   "Get the YS tag from a top level node. Currently (v0) there are a few
   different variations of the YS tag that are supported. For v1 we'll likely
@@ -49,17 +90,15 @@
   [node]
   (if-let [tag (some-> (:! node) str)]
     (cond
-      (contains?
-        #{"ys" "ys:" "ys-0" "ys-0:" "YS-v0" "YS-v0:"
-          "bare" "data" "code" "yamlscript/v0"
-          "yamlscript/v0:" "yamlscript/v0/bare"
-          "yamlscript/v0/data" "yamlscript/v0/code"}
-        tag)
+      (or (contains? #{"ys" "ys:" "bare" "data" "code"} tag)
+          (supported-ys-tag? tag))
       [tag (dissoc node :!)]
 
-      (or (str/starts-with? tag "ys:")
-          (str/starts-with? tag "ys-0:"))
-      (let [prefix (if (str/starts-with? tag "ys-0:") "ys-0" "ys")
+      (re-find #"^ys(?:-\d+)?:" tag)
+      (let [prefix (second (re-find #"^(ys(?:-\d+)?):" tag))
+            _ (check-ys-tag-major! prefix tag)
+            _ (when-not (or (= "ys" prefix) (supported-ys-tag? prefix))
+                (util/die "Invalid tag: !" tag))
             data-mode? (str/ends-with? tag ":")
             end (if data-mode? (dec (count tag)) (count tag))
             function-tag (subs tag (count prefix) end)
@@ -67,7 +106,8 @@
         [ys-tag (assoc node :! function-tag)])
 
       (str/starts-with? tag "tag:yaml.org,2002:") [nil node]
-      :else (util/die "Invalid tag: !" tag))
+      :else (do (check-ys-tag-major! tag tag)
+                (util/die "Invalid tag: !" tag)))
     [nil node]))
 
 (comment
@@ -78,12 +118,15 @@
 (defn compose
   "Compose YAML parse events into an initial tree form."
   ([events]
-   (let [ctx {:init false,  ;; Initial !ys-0 tag has been seen
+   (let [ctx {:init false,  ;; Initial ys tag has been seen
+              :version nil, ;; YS major version of the initial tag
               :first true,  ;; First document node in stream
               :last true,   ;; Last document node in stream
               }]
      (compose events ctx)))
   ([events ctx]
+   (when (:first ctx)
+     (reset! global/stream-version nil))
    (let [node (or
                 (-> events compose-events first)
                 {:+ "code", := ""})  ;; Support empty stream (no events)
@@ -104,40 +147,36 @@
                             "Values not yet supported for '!YS v0:' key"))
                         false)))
 
-         node (if ys-tag
-                (if-not (:init ctx)
-                  ;; First ys tag must be one of these:
-                  (case ys-tag
-                    "ys-0" (mode "code")
-                    "ys-0:" (mode "data")
-                    ;; The forms below are deprecated:
-                    "YS-v0" (mode "code")
-                    "YS-v0:" (mode "data")
-                    "yamlscript/v0" (mode "code")
-                    "yamlscript/v0:" (mode "data")
-                    "yamlscript/v0/bare" (mode "bare")
-                    "yamlscript/v0/data" (mode "data")
-                    "yamlscript/v0/code" (mode "code")
-                    (util/die "Invalid tag: '!" ys-tag "'\n"
-                      "First ys tag must be one of these: "
-                      "'ys-0', 'ys-0:', 'YS-v0', 'YS-v0:'"))
-                  ;; Subsequent ys tags must be one of these:
-                  (case ys-tag
-                    "ys" (mode "code")
-                    "ys:" (mode "data")
-                    "yaml" (mode "bare")
-                    ;; These 3 are deprecated:
-                    "bare" (mode "bare")
-                    "data" (mode "data")
-                    "code" (mode "code")
-                    (if ys-tag
-                      (util/die "Invalid tag: !" ys-tag)
-                      node)))
-                (if (ys-pair? node)
-                  (let [node (mode "bare")]
-                    (assoc-in node [:%]
-                      (vec (drop 2 (get-in node [:%])))))
-                  node))
+         ;; The first ys tag selects the YS version (and the mode):
+         version (fn [ctx major]
+                   (reset! global/stream-version major)
+                   (assoc ctx :version major))
+
+         [node ctx]
+         (if ys-tag
+           (if-not (:init ctx)
+             ;; First ys tag must be one of the ys-tags:
+             (if-let [[major mode-name] (get ys-tags ys-tag)]
+               [(mode mode-name) (version ctx major)]
+               (util/die "Invalid tag: '!" ys-tag "'\n"
+                 "First ys tag must be one of these: " first-ys-tags))
+             ;; Subsequent ys tags must be one of these:
+             [(case ys-tag
+                "ys" (mode "code")
+                "ys:" (mode "data")
+                "yaml" (mode "bare")
+                ;; These 3 are deprecated:
+                "bare" (mode "bare")
+                "data" (mode "data")
+                "code" (mode "code")
+                (util/die "Invalid tag: !" ys-tag))
+              ctx])
+           (if (ys-pair? node)
+             (let [node (mode "bare")]
+               [(assoc-in node [:%]
+                  (vec (drop 2 (get-in node [:%]))))
+                (version ctx 0)])
+             [node ctx]))
 
          ctx (if (re-find #"^(?:code|data|bare)$" (str (:+ node)))
                (assoc ctx :init true)

@@ -7,9 +7,9 @@
 (ns yamlscript.printer
   (:require
    [clojure.string :as str]
-   [ys.v0.common]
-   [ys.v0.util :as util]
-   [yamlscript.global])
+   [yamlscript.common]
+   [yamlscript.util :as util]
+   [yamlscript.engine])
   (:refer-clojure :exclude [print]))
 
 (def string-escape
@@ -77,7 +77,7 @@
              "#{"
              (str/join " " (map print-node val))
              "}")
-      :Map (let [[start end] (if (:unordered @yamlscript.global/opts)
+      :Map (let [[start end] (if (:unordered @yamlscript.engine/opts)
                                ["{" "}"]
                                ["(% " ")"])]
              (str

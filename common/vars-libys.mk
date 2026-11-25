@@ -19,7 +19,7 @@ LIBYS-SO-VERS := $(LIBYS-SO-FQNP)
 else
 LIBYS-SO-FQNP := $(LIBYS-SO-NAME).$(SO).$(YAMLSCRIPT_VERSION)
 LIBYS-SO-BASE := $(LIBYS-LIB)/libys.$(SO)
-LIBYS-SO-APIP := $(LIBYS-SO-BASE).$(API_VERSION)
+LIBYS-SO-APIP := $(LIBYS-SO-BASE).$(YS_API_VERSION)
 LIBYS-SO-VERS := $(LIBYS-LIB)/libys.$(YAMLSCRIPT_VERSION).$(SO)
 endif
 
@@ -27,15 +27,15 @@ LIBYS-DEPS := \
   $(LIBYS-SO-FQNP) \
 
 LIBYS-JAR := \
-  $(LIBYS-LIB)/target/libys-$(YAMLSCRIPT_VERSION)-standalone.jar
+  $(LIBYS-LIB)/target/libys-$(CORE_VERSION)-standalone.jar
 
 LIBYS-INSTALLED := \
-  $(MAVEN-REPOSITORY)/org/yamlscript/yamlscript/$(YAMLSCRIPT_VERSION)
+  $(MAVEN-REPOSITORY)/org/yamlscript/yamlscript/$(CORE_VERSION)
 LIBYS-INSTALLED := \
-  $(LIBYS-INSTALLED)/yamlscript-$(YAMLSCRIPT_VERSION).jar
+  $(LIBYS-INSTALLED)/yamlscript-$(CORE_VERSION).jar
 
 LIBYS-JAR-PATH := \
-  target/libys-$(YAMLSCRIPT_VERSION)-standalone.jar
+  target/libys-$(CORE_VERSION)-standalone.jar
 
 LIBYS-SOURCES := \
   src/libys/core.clj \

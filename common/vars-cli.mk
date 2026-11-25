@@ -22,7 +22,7 @@ CLI-SRC := \
 
 
 CLI-JAR := \
-  target/uberjar/yamlscript.cli-$(YS_VERSION)-SNAPSHOT-standalone.jar
+  target/uberjar/yamlscript.cli-$(CORE_VERSION)-SNAPSHOT-standalone.jar
 
 ifeq (,$(wildcard $(LEIN)))
 CLI-JAR-DEPS := $(LEIN)

@@ -1,5 +1,6 @@
-$(if $(findstring GNU,$(firstword $(shell $(MAKE) --version))),,\
-$(error Error: 'make' must be 'GNU make'))
+# Only GNU make defines MAKE_VERSION. (Running make --version in a shell
+# function breaks under the -npq flags that bash completion uses.)
+$(if $(MAKE_VERSION),,$(error Error: 'make' must be 'GNU make'))
 
 SHELL := bash
 

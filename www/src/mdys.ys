@@ -287,7 +287,7 @@ defn mdys-playground(data):
 
   template:
     .replace('__YS_PLAYGROUND_VARIANT__' variant)
-    .replace('__YS_PLAYGROUND_VERSION__' meta.version)
+    .replace('__YS_PLAYGROUND_VERSION__' meta.version.v0)
     .replace('__YS_PLAYGROUND_CYCLE__' cycle)
     .replace('__YS_PLAYGROUND_COLLAPSED__' collapsed)
     .replace('__YS_PLAYGROUND_ACTIONS__' actions)

@@ -6,7 +6,8 @@
    [clojure.string :as str]
    [clojure.set :as set]
    [yamlscript.ast :as ast :refer [Lst Sym Str Vec Nil]]
-   [ys.v0.util :as util]))
+   [yamlscript.engine :as engine]
+   [yamlscript.util :as util]))
 
 (def ^:dynamic *anchors* nil)
 (def ^:dynamic *used-anchors* #{})
@@ -273,7 +274,7 @@
           (:missing target) (Nil)
           dynamic
           (read-path
-           (Lst [(Sym 'ys.v0.util/reference-sibling)
+           (Lst [(Sym (engine/layer-sym 'util 'reference-sibling))
                  (local-read (:parent dynamic) ctx)
                  (if (and (integer? (:key dynamic)) (seq (:marks ctx)))
                    (Lst [(Sym 'last) (actual-path (:node-path dynamic) ctx)])
@@ -361,7 +362,8 @@
                                     child (collect child child-path containers)]
                                 (if (and active? dynamic? (not (:dmap child)))
                                   (do (swap! marks conj child-path)
-                                      (Lst [(Sym 'ys.v0.util/reference-mark)
+                                      (Lst [(Sym (engine/layer-sym
+                                                   'util 'reference-mark))
                                             (path-node child-path) child]))
                                   child)))
                             (range) (:Vec node))))
@@ -469,7 +471,9 @@
                        anchors))
             initial (if (seq @marks)
                       [(Vec [doc-symbol (Sym '__positions)])
-                       (Lst [(Sym 'ys.v0.util/reference-positions) base])]
+                       (Lst [(Sym (engine/layer-sym
+                                   'util 'reference-positions))
+                             base])]
                       [doc-symbol base])]
         (if (seq tasks)
           (Lst [(Sym 'let) (Vec (concat initial bindings anchors)) doc-symbol])

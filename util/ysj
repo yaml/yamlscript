@@ -12,7 +12,7 @@ data_json_version=2.4.0
 install-ys-v0() (
   if [[ -e $m2_jar && -e $m2_jar.d ]]; then
     stale=$(
-      find "$root/core/src/ys" "$root/v0/project.clj" \
+      find "$root/core/lib" "$root/v0/project.clj" \
         \( -name '*.clj' -o -name '*.cljc' \) -newer "$m2_jar" \
         2>/dev/null
     )

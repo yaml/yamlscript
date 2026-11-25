@@ -9,10 +9,10 @@
    [clojure.string :as str]
    [clojure.walk :as walk]
    [yamlscript.ast :as ast :refer [Lst Qts Str Sym Vec]]
-   [ys.v0.common]
-   [ys.v0.util :as util]
-   [yamlscript.global :as global]
-   [yamlscript.re :as re])
+   [yamlscript.common]
+   [yamlscript.util :as util]
+   [yamlscript.engine :as engine]
+   [yamlscript.lex :as re])
   (:refer-clojure :exclude [Map]))
 
 (declare
@@ -54,7 +54,7 @@
       ((fn [m]
          (update-in m [:Top (dec (count (:Top m)))]
            (fn [n]
-             (let [compile (:compile @global/opts)
+             (let [compile (:compile @engine/opts)
                    node (if (or (not n) no-wrap (and last compile))
                           n
                           (Lst [(Sym '+++) n]))]
@@ -195,14 +195,14 @@
         result
         (cond
           (and steps dot-op)
-          (Lst [(Sym 'ys.v0.util/update-assignment-path)
+          (Lst [(Sym (engine/layer-sym 'util 'update-assignment-path))
                 root steps value])
 
           steps
           (if operator
-            (Lst [(Sym 'ys.v0.util/update-assignment-path)
+            (Lst [(Sym (engine/layer-sym 'util 'update-assignment-path))
                   root steps operator value])
-            (Lst [(Sym 'ys.v0.util/assoc-assignment-path)
+            (Lst [(Sym (engine/layer-sym 'util 'assoc-assignment-path))
                   root steps value]))
 
           dot-op
@@ -530,7 +530,7 @@
   [node]
   (if (vector? node)
     (vec (map maybe-trace node))
-    (if-lets [_ (:xtrace @global/opts)
+    (if-lets [_ (:xtrace @engine/opts)
               sym (get-in node [:Lst 0 :Sym])
               _ (not (some #{sym} do-not-trace))]
       (if (some #{sym} cannot-trace)

@@ -16,6 +16,10 @@
    :tag "clojure"
    :dir ".."}
 
+  ;; src holds the compiler and the engines, lib the portable runtime
+  ;; (the ys.vN jars and the Gloat runtime modules ship lib only).
+  :source-paths ["src" "lib"]
+
   :dependencies
   [[org.clojure/clojure "1.12.0"]
    [org.clojure/data.csv "1.1.0"]

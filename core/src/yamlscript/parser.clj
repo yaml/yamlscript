@@ -9,7 +9,7 @@
 
 (ns yamlscript.parser
   (:require
-   [ys.v0.common])
+   [yamlscript.common])
   (:import
    (java.util Optional)
    (org.snakeyaml.engine.v2.api LoadSettings YamlScriptSetting)
@@ -31,8 +31,15 @@
 
 (declare ys-event)
 
-(def shebang-ys #"^#!.*/env ys-0(?:\.\d+\.\d+)?\r?\n")
+(def shebang-ys
+  #"^#!.*/env ys-(0|1)(?:\.\d+\.\d+)?\r?\n")
 (def shebang-bash #"^#!.*[/ ]bash\r?\n+source +<\(")
+
+(defn shebang-tag
+  "The ys tag implied by a ys shebang line: ys-0 or ys-1."
+  [yaml-string]
+  (when-let [[_ major] (re-find shebang-ys yaml-string)]
+    (if (= "0" major) "ys-0" "ys-1")))
 (defn parse
   "Parse a YAML string into a sequence of event objects."
   [yaml-string]
@@ -58,12 +65,13 @@
                  rest)
         [first-event & rest-events] events
         first-event-tag (:! first-event)
+        shebang-ys-tag (or (shebang-tag yaml-string) "ys-0")
         first-event (if (and has-code-mode-shebang
                           (not (and first-event-tag
                                  (re-find
-                                   #"^ys-0"
+                                   #"^ys-\d"
                                    first-event-tag))))
-                      (assoc first-event :! "ys-0")
+                      (assoc first-event :! shebang-ys-tag)
                       first-event)
         events (cons first-event rest-events)]
     (remove nil? events)))

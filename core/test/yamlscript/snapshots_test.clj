@@ -11,10 +11,10 @@
    [clojure.walk :as walk]
    [yamlscript.compiler :as compiler]
    [yamlscript.constructor :as constructor]
-   [yamlscript.global :as compiler-global]
+   [yamlscript.engine :as engine]
    [yamlscript.parser :as parser]
    [yamlscript.runtime :as runtime]
-   [ys.v0.global :as global]))
+   [yamlscript.global :as global]))
 
 (def fixtures
   (yaml/parse-string (slurp "test/snapshots.yaml") :keywords true))
@@ -40,8 +40,8 @@
             (is (= (read-string (str "[" clojure "]"))
                    (read-string
                     (str "["
-                         (with-redefs [compiler-global/opts
-                                       (atom (dissoc @compiler-global/opts
+                         (with-redefs [engine/opts
+                                       (atom (dissoc @engine/opts
                                                      :unordered))]
                            (binding [constructor/no-wrap true]
                              (compiler/compile ys)))

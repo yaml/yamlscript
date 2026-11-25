@@ -19,11 +19,12 @@
    :tag "v0"
    :dir ".."}
 
-  ;; The sources live in core/src. Package the portable ys.v0 namespaces
-  ;; and the regex definitions used by taptest. META-INF stays: consumers
-  ;; like jolt read the pom.xml inside the jar for transitive dependencies.
-  :source-paths ["../core/src"]
-  :jar-exclusions [#"^(?!ys/v0|yamlscript/regex\.cljc$|META-INF)"]
+  ;; core/lib holds the portable runtime: the ys.v0 layers and the
+  ;; yamlscript.* namespaces they inherit from. The ys.v1 layers stay out
+  ;; of this jar. META-INF stays: consumers like jolt read the pom.xml
+  ;; inside the jar for transitive dependencies.
+  :source-paths ["../core/lib"]
+  :jar-exclusions [#"^ys/v1" #"^yamlscript/v1"]
 
   :dependencies
   [[org.clojure/clojure "1.12.0"]

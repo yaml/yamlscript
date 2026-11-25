@@ -8,8 +8,8 @@
   (:require
    [clojure.string :as str]
    [yamlscript.ast :refer [Sym Lst Vec Key]]
-   [ys.v0.common]
-   [ys.v0.util :as util]
+   [yamlscript.common]
+   [yamlscript.util :as util]
    [yamlscript.ysreader])
   (:refer-clojure))
 

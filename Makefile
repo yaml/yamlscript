@@ -1,3 +1,16 @@
+# A release or version bump works on the track of its new version
+# (v=... or YS_RELEASE_VERSION_NEW): api=0 for 0.x.y, api=1 for 1.x.y
+# and the 1.0.0 alphas. An explicit api= must agree with it.
+RELEASE-VERSION := $(or $v,$(YS_RELEASE_VERSION_NEW))
+ifneq (,$(findstring .,$(RELEASE-VERSION)))
+RELEASE-API := $(firstword $(subst ., ,$(RELEASE-VERSION)))
+ifeq (,$(api))
+api := $(RELEASE-API)
+else ifneq ($(api),$(RELEASE-API))
+$(error api=$(api) does not match the major version of $(RELEASE-VERSION))
+endif
+endif
+
 include common/base.mk
 include $(COMMON)/vars-cli.mk
 include $(COMMON)/vars-libys.mk
@@ -59,6 +72,7 @@ BINDINGS := \
     scala \
     swift \
     v0 \
+    v1 \
     zig \
 
 RELEASE-BINDING-LANGS := \
@@ -179,15 +193,18 @@ export HEAD := $(shell git rev-parse HEAD)
 
 LYS-JAR-RELEASE := libys-$(YS_VERSION)-standalone.jar
 YS-JAR-RELEASE := yamlscript.cli-$(YS_VERSION)-standalone.jar
-LYS-JAR-PATH := libys/target/libys-$(YS_VERSION)-standalone.jar
+# The lein jars are built under the v0 version (CORE_VERSION) and
+# released under the track's version:
+LYS-JAR-PATH := libys/target/libys-$(CORE_VERSION)-standalone.jar
 YS-JAR-PATH := \
-    ys/target/uberjar/yamlscript.cli-$(YS_VERSION)-SNAPSHOT-standalone.jar
+    ys/target/uberjar/yamlscript.cli-$(CORE_VERSION)-SNAPSHOT-standalone.jar
 
 # The m2 jars bundled into the ys release package so that `make install`
 # can place them in the user's ~/.m2 for java free `ys -c --deps=+bb`:
 MAKES-M2 := .cache/.local/home/.m2/repository
 RELEASE-M2 := $(or $(RELEASE_M2_SOURCE),$(MAKES-M2))
-V0-M2-DIR := $(RELEASE-M2)/org/yamlscript/ys.v0/$(YS_VERSION)
+YS-NS := ys.v$(YS_API_VERSION)
+YS-M2-DIR := $(RELEASE-M2)/org/yamlscript/$(YS-NS)/$(YS_VERSION)
 DATA-JSON-M2-DIR := \
     $(RELEASE-M2)/org/clojure/data.json/$(DATA-JSON-VERSION)
 
@@ -197,6 +214,16 @@ LYS-RELEASE := $(RELEASE-LYS-NAME).$(RELEASE-EXT)
 JAR-ASSETS := \
     $(LYS-JAR-RELEASE) \
     $(YS-JAR-RELEASE) \
+
+# The Makefile in a release tarball is common/install.mk with the
+# track's versions pinned at the top:
+define install-mk
+( \
+  echo 'YAMLSCRIPT_VERSION := $(YS_VERSION)'; \
+  echo 'YS_API_VERSION := $(YS_API_VERSION)'; \
+  cat common/install.mk; \
+) > $</Makefile
+endef
 
 RELEASE-JAR-DIR := release-jars
 
@@ -246,7 +273,7 @@ chown::
 ys-files:
 	@( \
 	  find . -name '*.ys' | cut -c3-; \
-	  ag -asl --hidden '^#!/usr/bin/env ys-0$$' .; \
+	  ag -asl --hidden '^#!/usr/bin/env ys-(0|1a?)$$' .; \
 	) | grep -Ev '(^note/)' | \
 	LC_ALL=C sort | uniq
 
@@ -261,6 +288,13 @@ $(BUILD):
 build:: $(BUILD)
 build-%: %
 	$(MAKE) -C $< build
+
+# Per track builds: make build-ys-1 is make build-ys api=1.
+TRACKS := 0 1
+$(TRACKS:%=build-ys-%): build-ys-%:
+	$(MAKE) build-ys api=$*
+$(TRACKS:%=build-libys-%): build-libys-%:
+	$(MAKE) build-libys api=$*
 
 force:
 
@@ -392,11 +426,11 @@ release-build-libys: $(if $(CROSS_CC_TARGET),$(ZIG)) $(LYS-RELEASE)
 
 release-stage-jars: release-build-ys jars
 	$(RM) -r $(RELEASE-JAR-DIR)
-	mkdir -p $(RELEASE-JAR-DIR)/m2/repository/org/yamlscript/ys.v0 \
+	mkdir -p $(RELEASE-JAR-DIR)/m2/repository/org/yamlscript/$(YS-NS) \
 	  $(RELEASE-JAR-DIR)/m2/repository/org/clojure/data.json
 	cp -p $(JAR-ASSETS) $(RELEASE-JAR-DIR)/
-	cp -pR $(V0-M2-DIR) \
-	  $(RELEASE-JAR-DIR)/m2/repository/org/yamlscript/ys.v0/
+	cp -pR $(YS-M2-DIR) \
+	  $(RELEASE-JAR-DIR)/m2/repository/org/yamlscript/$(YS-NS)/
 	cp -pR $(DATA-JSON-M2-DIR) \
 	  $(RELEASE-JAR-DIR)/m2/repository/org/clojure/data.json/
 
@@ -808,24 +842,24 @@ $(YS-RELEASE): \
 	cp -p $(CLI-BIN:%=ys/%) $</
 ifeq (,$(findstring wasm,$(RELEASE_PLATFORM)))
 ifneq (,$(findstring windows,$(RELEASE_PLATFORM)))
-	cp -p $(CLI-BIN:%=ys/%) $</ys-$(API_VERSION).exe
+	cp -p $(CLI-BIN:%=ys/%) $</ys-$(YS_API_VERSION).exe
 	cp -p $(CLI-BIN:%=ys/%) $</ys.exe
 else
-	ln -fs $(notdir $(CLI-BIN)) $</ys-$(API_VERSION)
+	ln -fs $(notdir $(CLI-BIN)) $</ys-$(YS_API_VERSION)
 	ln -fs $(notdir $(CLI-BIN)) $</ys
 endif
 else
 	cp -p $(CLI-BIN:%=ys/%) $</ys.wasm
 endif
-	cp common/install.mk $</Makefile
+	$(install-mk)
 ifeq (,$(findstring windows,$(RELEASE_PLATFORM)))
 ifeq (,$(findstring wasm,$(RELEASE_PLATFORM)))
 ifndef RELEASE_M2_SOURCE
-	$(MAKE) -C v0 install YS=$(abspath ys/$(CLI-BIN))
+	$(MAKE) -C v$(YS_API_VERSION) install YS=$(abspath ys/$(CLI-BIN))
 endif
-	mkdir -p $</m2/repository/org/yamlscript/ys.v0 \
+	mkdir -p $</m2/repository/org/yamlscript/$(YS-NS) \
 	  $</m2/repository/org/clojure/data.json
-	cp -pR $(V0-M2-DIR) $</m2/repository/org/yamlscript/ys.v0/
+	cp -pR $(YS-M2-DIR) $</m2/repository/org/yamlscript/$(YS-NS)/
 	cp -pR $(DATA-JSON-M2-DIR) $</m2/repository/org/clojure/data.json/
 endif
 endif
@@ -850,7 +884,7 @@ ifneq (,$(findstring windows,$(RELEASE_PLATFORM)))
 	cp -p $(LIBYS-SO-ENGINE) $</libys.$(SO)
 else
 	ln -fs $(notdir $(LIBYS-SO-ENGINE)) $</libys.$(SO)
-	ln -fs $(notdir $(LIBYS-SO-ENGINE)) $</libys.$(SO).$(API_VERSION)
+	ln -fs $(notdir $(LIBYS-SO-ENGINE)) $</libys.$(SO).$(YS_API_VERSION)
 	ln -fs $(notdir $(LIBYS-SO-ENGINE)) \
 	  $</libys.$(SO).$(YAMLSCRIPT_VERSION)
 endif
@@ -858,7 +892,7 @@ endif
 ifneq (,$(findstring windows,$(RELEASE_PLATFORM)))
 	cp -p $(LIBYS-API-HEADER) $</libys.h
 endif
-	cp common/install.mk $</Makefile
+	$(install-mk)
 ifneq (,$(findstring windows,$(RELEASE_PLATFORM)))
 	$(TIME) zip -r $@ $<
 else

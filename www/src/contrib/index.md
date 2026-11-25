@@ -31,8 +31,8 @@ Here are some ways you can contribute:
   try improving YS by submitting a code pull request.
 
     Adding a new function or fixing a bug in the [YS Standard Library](
-    https://github.com/yaml/yamlscript/blob/main/core/src/ys/std.clj) is a great
-    way to start.
+    https://github.com/yaml/yamlscript/blob/main/core/lib/yamlscript/std.cljc) is a
+    great way to start.
 
 * **Write Documentation** —
   Go [here](../doc/index.md) to learn how to contribute to the YS documentation.

@@ -14,16 +14,16 @@
    [clojure.pprint :as pprint]
    [clojure.string :as str]
    [yamlscript.builder]
-   [ys.v0.common]
+   [yamlscript.common]
    [yamlscript.composer]
    [yamlscript.constructor]
-   [yamlscript.global]
+   [yamlscript.engine]
    [yamlscript.parser]
    [yamlscript.printer]
    [yamlscript.references :as references]
    [yamlscript.resolver]
    [yamlscript.transformer]
-   [ys.v0.debug :as debug])
+   [yamlscript.debug :as debug])
   (:refer-clojure :exclude [compile]))
 
 (defn parse-events-to-groups
@@ -101,7 +101,7 @@
 (defn stage-with-options
   "Run one compiler stage, optionally printing debug output and timing."
   [stage-name stage-fn input-args]
-  (if (get-in @yamlscript.global/opts [:debug-stage stage-name])
+  (if (get-in @yamlscript.engine/opts [:debug-stage stage-name])
     (let [[value time] (value-time (apply stage-fn input-args))]
       (printf "*** %-9s *** %s ms\n\n" stage-name time)
       (pprint/pprint value)

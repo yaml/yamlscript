@@ -5,7 +5,7 @@
   (:require
    [clojure.edn :as edn]
    [yamlscript.builder :as builder]
-   [ys.v0.common]
+   [yamlscript.common]
    [yamlscript.composer :as composer]
    [yamlscript.parser :as parser]
    [yamlscript.resolver :as resolver]

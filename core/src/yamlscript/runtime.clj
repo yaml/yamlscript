@@ -1,18 +1,19 @@
 ;; Copyright 2023-2026 Ingy dot Net
 ;; This code is licensed under MIT license (See License for details)
 
-;; The yamlscript.runtime namespace builds the SCI context that evaluates the
-;; Clojure emitted by the YAMLScript compiler.
+;; The yamlscript.runtime namespace builds the SCI contexts that evaluate
+;; the Clojure emitted by the YAMLScript compiler: one context per major
+;; version this build supports (see yamlscript.version/supported-majors),
+;; made of the shared parts below plus that major's yamlscript.vN.runtime
+;; config. eval-string selects the context of the stream's major version.
 
 (ns yamlscript.runtime
   (:require
-   [ys.v0.imports :as imports]
-   [babashka.pods]
-   [babashka.pods.sci]
-   ;; The ys.v0 namespaces resolve these backend libraries lazily (so
-   ;; that limited Clojure runtimes can load ys.v0), but the ys runtime
-   ;; must have them AOT compiled into the native binaries, so require
-   ;; them eagerly here:
+   [yamlscript.imports :as imports]
+   ;; The yamlscript.* stdlib namespaces resolve these backend libraries
+   ;; lazily (so that limited Clojure runtimes can load them), but the ys
+   ;; runtime must have them AOT compiled into the native binaries, so
+   ;; require them eagerly here:
    [babashka.http-client]
    [babashka.process]
    [clj-yaml.core]
@@ -27,72 +28,94 @@
    [clojure.tools.cli]
    [clojure.walk]
    ; [clojure.zip]
-   [java-time.api]
    [sci.core :as sci]
    [sci.ctx-store :as sci-store]
    [yamlscript.externals :as externals]
    [ys.v0]
-   [ys.v0.common :as common]
-   [ys.v0.debug]
+   [ys.v1]
+   [yamlscript.common :as common]
+   [yamlscript.debug]
    [yamlscript.deps :as deps]
-   [yamlscript.global :as global]
-   [ys.v0.manifest :as manifest]
-   [ys.v0.re :as re]
-   [ys.v0.util]
-   [ys.v0.clj]
-   [ys.v0.csv]
-   [ys.v0.dwim]
-   [ys.v0.ext]
-   [ys.v0.fs]
-   [ys.v0.http]
-   [ys.v0.io]
-   [ys.v0.ipc]
-   [ys.v0.json]
-   [ys.v0.pods]
-   [ys.v0.pprint]
-   [ys.v0.std]
-   [ys.v0.taptest]
-   [ys.v0.yaml]
-   [ys.ys :as ys])
+   [yamlscript.engine :as engine]
+   [yamlscript.version :as version]
+   [yamlscript.manifest :as manifest]
+   [yamlscript.re :as re]
+   [yamlscript.util :as util]
+   [yamlscript.v0.runtime]
+   [yamlscript.v1.runtime]
+   [yamlscript.clj]
+   [yamlscript.csv]
+   [yamlscript.dwim]
+   [yamlscript.ext]
+   [yamlscript.fs]
+   [yamlscript.http]
+   [yamlscript.io]
+   [yamlscript.ipc]
+   [yamlscript.json]
+   [yamlscript.pods]
+   [yamlscript.pprint]
+   [yamlscript.std]
+   [yamlscript.taptest]
+   [yamlscript.yaml]
+   [yamlscript.bridge])
   (:import
    [java.net InetAddress UnknownHostException]))
 
-(def ys-version ys.v0/VERSION)
+;; The version of this ys build (its track, v0 or v1):
+(def ys-version version/version)
 
-(def ARGS (sci/new-dynamic-var 'ARGS [] {:ns global/main-ns}))
-(def ARGV (sci/new-dynamic-var 'ARGV [] {:ns global/main-ns}))
-(def CWD (sci/new-dynamic-var 'CWD nil {:ns global/main-ns}))
-(def DIR (sci/new-dynamic-var 'DIR nil {:ns global/main-ns}))
-(def INC (sci/new-dynamic-var 'INC [] {:ns global/main-ns}))
-(def RUN (sci/new-dynamic-var 'RUN {} {:ns global/main-ns}))
+(def ARGS (sci/new-dynamic-var 'ARGS [] {:ns engine/main-ns}))
+(def ARGV (sci/new-dynamic-var 'ARGV [] {:ns engine/main-ns}))
+(def CWD (sci/new-dynamic-var 'CWD nil {:ns engine/main-ns}))
+(def DIR (sci/new-dynamic-var 'DIR nil {:ns engine/main-ns}))
+(def INC (sci/new-dynamic-var 'INC [] {:ns engine/main-ns}))
+(def RUN (sci/new-dynamic-var 'RUN {} {:ns engine/main-ns}))
 
-;; Define the clojure.core namespace that is referenced into all namespaces.
-;; The exported vars come from the ys.v0.manifest so the SCI runtime and
-;; ys.v0/init (babashka, JVM Clojure) always expose the same set.
-(def clojure-core-ns
-  (let [core {;; Runtime variables
-              '_ global/_
+;; The SCI engine configs of the major versions this build supports (see
+;; yamlscript.v0.runtime): :major, :manifest (the portable config from
+;; yamlscript.vN.manifest), :namespaces, :aliases and :auto-use.
+(def configs
+  (select-keys {0 yamlscript.v0.runtime/config
+                1 yamlscript.v1.runtime/config}
+    version/supported-majors))
+
+(defn config
+  "The SCI engine config of a major version this build supports."
+  [major]
+  (or (get configs major)
+    (util/die (str "v" major " is not supported by this ys"))))
+
+;; Define the clojure.core namespace that is referenced into all namespaces
+;; of a major's context. The exported vars come from that major's manifest
+;; config so the SCI runtime and ys.vN/init (babashka, JVM Clojure) always
+;; expose the same set.
+(defn clojure-core-ns [major]
+  (let [{exports :refers extras-syms :sci-core-extras}
+        (:manifest (config major))
+
+        core {;; Runtime variables
+              '_ engine/_
               'ARGS ARGS
               'ARGV ARGV
               'CWD CWD
               'DIR DIR
-              'ENV global/ENV
-              'FILE global/FILE
+              'ENV engine/ENV
+              'FILE engine/FILE
               'INC INC
-              'PUN global/PUN
+              'PUN engine/PUN
               'RUN RUN
-              'VERSION ys-version
+              'VERSION (version/version-of major)
 
               ;; clojure.core functions overridden by YS
-              'load (sci/copy-var ys.ys/load-file nil)
-              'use (sci/copy-var ys.ys/use nil)}
+              'load (sci/copy-var yamlscript.bridge/load-file nil)
+              'use (sci/copy-var yamlscript.bridge/use nil)}
 
         ;; clojure.core functions not added by SCI
         extras (-> (ns-publics 'clojure.core)
-                 (select-keys manifest/sci-core-extras)
+                 (select-keys extras-syms)
                  (update-vals #(sci/copy-var* %1 nil)))
 
-        ;; The manifest exports (ys.v0.std, ys.v0.dwim, condf, debug fns...)
+        ;; The manifest exports (ys.vN.std, ys.vN.dwim, condf, debug fns...)
         refers (reduce
                  (fn [m [ns-sym syms]]
                    (let [publics (ns-publics ns-sym)
@@ -101,15 +124,8 @@
                                    (select-keys publics syms))]
                      (merge m (update-vals publics
                                 #(sci/copy-var* %1 nil)))))
-                 {} manifest/refers)]
+                 {} exports)]
     (merge core extras refers)))
-
-(def pods-namespace
-  (sci/copy-ns ys.v0.pods (sci/create-ns 'pods)))
-(def babashka-pods-ns
-  (sci/copy-ns babashka.pods (sci/create-ns 'babashka.pods)))
-(def babashka-pods-sci-ns
-  (sci/copy-ns babashka.pods.sci (sci/create-ns 'babashka.pods.sci)))
 
 (def cli-namespace
   (sci/copy-ns clojure.tools.cli (sci/create-ns 'cli)))
@@ -121,6 +137,8 @@
 (defmacro guarded-require-deps [& _]
   '(clojurestar.deps/require-deps*))
 
+;; The stub that lets `ys -T clj+` output (emitted for every major) run
+;; under the ys runtime, so it is part of every context.
 (def clojurestar-deps-namespace
   (let [target (sci/create-ns 'clojurestar.deps)]
     {'require-deps
@@ -128,106 +146,110 @@
      'require-deps*
      (sci/copy-var unsupported-require-deps target
        {:name 'require-deps*})}))
-(def clj-namespace
-  (sci/copy-ns ys.v0.clj (sci/create-ns 'clj)))
-(def csv-namespace
-  (sci/copy-ns ys.v0.csv (sci/create-ns 'csv)))
-(def debug-namespace
-  (sci/copy-ns ys.v0.debug (sci/create-ns 'ys.v0.debug)))
-(def fs-namespace
-  (sci/copy-ns ys.v0.fs (sci/create-ns 'fs)))
-(def java-time-namespace
-  (sci/copy-ns java-time.api (sci/create-ns 'java-time.api)))
-(def http-namespace
-  (sci/copy-ns ys.v0.http (sci/create-ns 'http)))
-(def io-namespace
-  (sci/copy-ns ys.v0.io (sci/create-ns 'io)))
-(def ipc-namespace
-  (sci/copy-ns ys.v0.ipc (sci/create-ns 'ipc)))
-(def json-namespace
-  (sci/copy-ns ys.v0.json (sci/create-ns 'json)))
 (def math-namespace
   (sci/copy-ns clojure.math (sci/create-ns 'math)))
-(def pprint-namespace
-  (sci/copy-ns ys.v0.pprint (sci/create-ns 'pprint)))
 (def set-namespace
   (sci/copy-ns clojure.set (sci/create-ns 'set)))
-(def ext-namespace
-  (sci/copy-ns ys.v0.ext (sci/create-ns 'ys.ext)))
-(def std-namespace
-  (sci/copy-ns ys.v0.std (sci/create-ns 'std)))
 (def str-namespace
   (sci/copy-ns clojure.string (sci/create-ns 'str)))
-(def taptest-namespace
-  (sci/copy-ns ys.v0.taptest (sci/create-ns 'ys.taptest)))
-(def util-namespace
-  (sci/copy-ns ys.v0.util (sci/create-ns 'ys.v0.util)))
 (def walk-namespace
   (sci/copy-ns clojure.walk (sci/create-ns 'walk)))
-(def yaml-namespace
-  (sci/copy-ns ys.v0.yaml (sci/create-ns 'yaml)))
-(def ys-namespace
-  (sci/copy-ns ys.ys (sci/create-ns 'ys)))
-(def v0-ys-namespace
-  (sci/copy-ns ys.v0.ys (sci/create-ns 'ys.v0.ys)))
+;; The standard library namespaces are copied into SCI three times: the
+;; yamlscript.* implementations (macro expansions of the stdlib macros
+;; resolve those directly) and the ys.v0.* and ys.v1.* layers that user
+;; code names (see yamlscript.layer). The display names stay the short
+;; module names so errors and printed vars read as before.
+(def layer-displays
+  '{clj clj
+    csv csv
+    debug nil
+    dwim nil
+    ext ys.ext
+    fs fs
+    http http
+    io io
+    ipc ipc
+    json json
+    pods pods
+    pprint pprint
+    std std
+    taptest ys.taptest
+    util nil
+    yaml yaml
+    ys nil})
+
+(defn- copy-namespace
+  "SCI copies of the public vars of a host namespace."
+  [ns-sym display]
+  (let [sci-ns (sci/create-ns (or display ns-sym))]
+    (update-vals (ns-publics ns-sym) #(sci/copy-var* %1 sci-ns))))
+
+(defn- stdlib-namespaces
+  "SCI copies of the stdlib namespaces under prefix (yamlscript, ys.v0...)."
+  [prefix]
+  (into {}
+    (for [[layer display] layer-displays
+          :let [ns-sym (symbol (str prefix "." layer))]]
+      [ns-sym (copy-namespace ns-sym display)])))
+
+(def base-namespaces
+  (stdlib-namespaces 'yamlscript))
+
+(def layer-namespaces
+  (apply merge
+    (map #(stdlib-namespaces (manifest/umbrella %1))
+      version/supported-majors)))
 
 ;; The SCI copies of the host namespaces that user code can reach.
 (def host-namespaces
-  {'ys.v0.std std-namespace
-   'ys.v0.clj clj-namespace
-   'ys.v0.csv csv-namespace
-   'ys.v0.ext ext-namespace
-   'ys.v0.fs fs-namespace
-   'ys.v0.http http-namespace
-   'ys.v0.io io-namespace
-   'ys.v0.ipc ipc-namespace
-   'ys.v0.json json-namespace
-   'ys.v0.pods pods-namespace
-   'ys.v0.pprint pprint-namespace
-   'ys.v0.taptest taptest-namespace
-   'ys.v0.yaml yaml-namespace
-   'ys.v0.ys v0-ys-namespace
-   'clojure.tools.cli cli-namespace
-   'clojure.math math-namespace
-   'clojure.set set-namespace
-   'clojure.string str-namespace
-   'clojure.walk walk-namespace})
+  (merge
+    base-namespaces
+    layer-namespaces
+    {'clojure.tools.cli cli-namespace
+     'clojure.math math-namespace
+     'clojure.set set-namespace
+     'clojure.string str-namespace
+     'clojure.walk walk-namespace}))
 
-;; A no-op ys.v0 namespace so that code compiled with `ys -c --v0` (which
-;; starts with `(ns main (:require ys.v0))` and `(ys.v0/init)`) also runs
-;; under the ys runtime, where everything is already set up.
-(def v0-namespace
-  {'init (fn [& _] nil)
-   'VERSION ys-version})
+;; No-op ys.v0 and ys.v1 namespaces so that code compiled with `ys -T clj`
+;; (which starts with `(ns main (:require ys.vN))` and `(ys.vN/init)`) also
+;; runs under the ys runtime, where everything is already set up. Each
+;; carries its own track's VERSION.
+(def umbrella-namespaces
+  (into {}
+    (for [major version/supported-majors]
+      [(manifest/umbrella major)
+       {'init (fn [& _] nil)
+        'VERSION (version/version-of major)}])))
 
-(def namespaces
+(defn namespaces
+  "The SCI namespaces of a major's context: the shared ones plus the
+  config's own namespaces."
+  [major]
   (merge
     {'main {}
-     'clojure.core clojure-core-ns 'core clojure-core-ns}
+     'clojure.core (clojure-core-ns major)}
 
-    ;; ys.v0.* host namespace names; macro expansions of stdlib macros
-    ;; resolve these directly
-    (select-keys host-namespaces
-      (filter #(str/starts-with? (str %1) "ys.v0.")
-        (keys host-namespaces)))
+    ;; The stdlib implementations and their per version layers
+    base-namespaces
+    layer-namespaces
+    umbrella-namespaces
 
     ;; SCI-runtime-only namespaces
-    {'ys.v0 v0-namespace
-     'clojurestar.deps clojurestar-deps-namespace
-     'babashka.pods     babashka-pods-ns
-     'babashka.pods.sci babashka-pods-sci-ns
-     'java-time java-time-namespace
-     'ys.v0.debug debug-namespace 'yamlscript.debug debug-namespace
-     'ys.v0.util util-namespace   'yamlscript.util util-namespace}))
+    {'clojurestar.deps clojurestar-deps-namespace}
+    (:namespaces (config major))))
 
 (defn load-fn
-  "Load a bundled public module or delegate to the source loader."
-  [{:keys [ctx namespace] :as options}]
-  (if-let [target (manifest/modules namespace)]
-    (do
-      (sci/add-namespace! ctx namespace (host-namespaces target))
-      {:file (str "<built-in:" namespace ">")})
-    (deps/load-fn options)))
+  "The SCI load fn of a major's context: load a bundled public module of
+  that major or delegate to the source loader."
+  [major]
+  (let [modules (:modules (:manifest (config major)))]
+    (fn [{:keys [ctx namespace] :as options}]
+      (if-let [target (get modules namespace)]
+        (do
+          (sci/add-namespace! ctx namespace (host-namespaces target))
+          {:file (str "<built-in:" namespace ">")})
+        (deps/load-fn options)))))
 
 (defn classes-map
   "Build SCI class lookup entries from fully qualified class symbols."
@@ -285,21 +307,47 @@
 
       java.util.regex.Pattern]))
 
-(defn init-context []
+(declare eval-string)
+
+(defn init-context
+  "A new SCI context for a major version."
+  [major]
   (let [ctx (sci/init
-              {:namespaces namespaces
+              {:namespaces (namespaces major)
+               ;; The config's aliases (core for clojure.core) hold in
+               ;; every namespace of the context:
+               :ns-aliases (:aliases (config major))
                :classes classes
                :features #{:clj}
-               :load-fn load-fn})]
-    (doseq [sym manifest/hidden-core]
+               :load-fn (load-fn major)})]
+    (doseq [sym (:hidden-core (:manifest (config major)))]
       (sci/eval-string* ctx
         (str "(ns-unmap 'clojure.core '" sym ")")))
+    (sci/intern ctx 'clojure.core 'eval-string
+      (fn [& args] (apply eval-string args)))
     ctx))
 
-(reset! global/sci-ctx (init-context))
-(reset! ys.v0.global/input-hook (fn [] @sci/in))
-(reset! ys.v0.global/output-hook (fn [] @sci/out))
-(reset! ys.v0.global/error-hook (fn [] @sci/err))
+(defn fresh-contexts
+  "A new context for every supported major, keyed by major."
+  []
+  (into {}
+    (map (fn [major] [major (init-context major)]))
+    version/supported-majors))
+
+;; One context per supported major, all built at load time so that the
+;; native image bakes them in.
+(def contexts (atom (fresh-contexts)))
+
+(defn context
+  "The context of a major version this build supports."
+  [major]
+  (or (get @contexts major)
+    (util/die (str "v" major " is not supported by this ys"))))
+
+(reset! engine/sci-ctx (context version/api-version))
+(reset! yamlscript.global/input-hook (fn [] @sci/in))
+(reset! yamlscript.global/output-hook (fn [] @sci/out))
+(reset! yamlscript.global/error-hook (fn [] @sci/err))
 
 (defn- normalize-os
   "Return the stable YS name for the host operating system."
@@ -332,41 +380,49 @@
     (not-empty (System/getenv "COMPUTERNAME"))))
 
 (defn get-runtime-info
-  "Return runtime version and platform information for YS code."
-  []
-  {:args (common/get-cmd-args)
-   :arch (normalize-arch (System/getProperty "os.arch"))
-   :bin (common/get-cmd-bin)
-   :hostname (get-hostname)
-   :os (normalize-os (System/getProperty "os.name"))
-   :pid (common/get-cmd-pid)
-   :versions {:clojure "1.12.0"
-              ;; TODO Add graalvm and other versions
-              :sci (->>
-                     (io/resource "SCI_VERSION")
-                     slurp
-                     str/trim-newline)
-              :yamlscript ys-version}
-   :yspath (common/get-cmd-path)})
+  "Return runtime version and platform information for YS code of a
+  major version (the stream's by default)."
+  ([] (get-runtime-info (engine/stream-major)))
+  ([major]
+   {:args (common/get-cmd-args)
+    :arch (normalize-arch (System/getProperty "os.arch"))
+    :bin (common/get-cmd-bin)
+    :hostname (get-hostname)
+    :os (normalize-os (System/getProperty "os.name"))
+    :pid (common/get-cmd-pid)
+    :versions {:clojure "1.12.0"
+               ;; TODO Add graalvm and other versions
+               :sci (->>
+                      (io/resource "SCI_VERSION")
+                      slurp
+                      str/trim-newline)
+               :yamlscript (version/version-of major)}
+    :yspath (common/get-cmd-path)}))
 
-(defn- eval-expression-documents [ctx documents]
+(defn- eval-expression-documents
+  "Evaluate the documents of a `ys -e` stream, applying the major's
+  umbrella import (`use v0`, `use v1`) to the documents marked
+  :auto-use before their first expression."
+  [ctx auto-use documents]
   (sci-store/with-ctx ctx
-  (sci/binding [sci/ns global/main-ns]
+  (sci/binding [sci/ns engine/main-ns]
     (reduce
-      (fn [_ {:keys [code auto-use-v0]}]
+      (fn [_ {:keys [code] :as document}]
         (let [reader (sci/reader code)]
           (loop [result nil]
             (let [form (sci/parse-next ctx reader)]
               (if (= :sci.core/eof form)
                 result
                 (do
-                  (when (and auto-use-v0 (imports/expression-imports? form))
-                    (sci/eval-form ctx '(use v0)))
+                  (when (and (:auto-use document)
+                          (imports/expression-imports? form))
+                    (sci/eval-form ctx (list 'use auto-use)))
                   (recur (sci/eval-form ctx form))))))))
       nil documents))))
 
 (defn eval-string
-  "Evaluate generated Clojure code in the YAMLScript SCI context."
+  "Evaluate generated Clojure code in the SCI context of the stream's
+  major version."
   ([clj]
    (eval-string clj @sci/file))
 
@@ -381,8 +437,11 @@
    (sci/alter-var-root sci/err (constantly *err*))
    (sci/alter-var-root sci/in (constantly *in*))
 
-   (let [clj (str/trim-newline clj)
+   (let [major (engine/stream-major)
+         ctx (context major)
+         clj (str/trim-newline clj)
          file (common/abspath (or file "NO-NAME"))]
+     (reset! engine/sci-ctx ctx)
      (if (= "" clj)
        ""
        (sci/binding
@@ -401,21 +460,20 @@
                         :else %1)
                   args))
          ARGV args
-         RUN (get-runtime-info)
-         CWD (str (ys.v0.fs/cwd))
+         RUN (get-runtime-info major)
+         CWD (str (yamlscript.fs/cwd))
          DIR (common/dirname file)
-         global/ENV (into {} (System/getenv))
-         global/FILE file
+         engine/ENV (into {} (System/getenv))
+         engine/FILE file
          INC (common/get-yspath file)]
          (let [result (if (seq documents)
-                        (eval-expression-documents @global/sci-ctx documents)
+                        (eval-expression-documents
+                          ctx (:auto-use (config major)) documents)
                         (:val (sci/eval-string+
-                                @global/sci-ctx clj {:ns global/main-ns})))]
+                                ctx clj {:ns engine/main-ns})))]
            (externals/unload-pods)
            (shutdown-agents)
            result))))))
-
-(sci/intern @global/sci-ctx 'clojure.core 'eval-string eval-string)
 
 (comment
   )

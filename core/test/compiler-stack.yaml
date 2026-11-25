@@ -27,6 +27,7 @@
 
 
 - name: Most YAML syntax forms in one example
+  v0: true
   yamlscript: |
     --- !yamlscript/v0
     a: 'b'
@@ -545,6 +546,7 @@
 
 
 - name: Code preamble in data mode mapping
+  v0: true
   yamlscript: |
     !yamlscript/v0/data
     =>:

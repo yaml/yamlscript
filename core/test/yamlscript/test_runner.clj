@@ -4,7 +4,7 @@
 (ns yamlscript.test-runner
   (:require
    [yamltest.core :as test]
-   [yamlscript.global :as global]
+   [yamlscript.engine :as engine]
    [yamlscript.builder-test]
    [yamlscript.compiler-test]
    [yamlscript.composer-test]
@@ -14,7 +14,7 @@
    [yamlscript.resolver-test]
    [yamlscript.transformer-test]))
 
-(swap! global/opts assoc :unordered true)
+(swap! engine/opts assoc :unordered true)
 
 (comment
   ;; Pick a namespace to run tests in (:all will always run all tests):

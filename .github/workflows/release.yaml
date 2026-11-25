@@ -63,6 +63,13 @@ concurrency:
 
 env:
   VERSION: ${{ inputs.version }}
+  # The release track follows the major version: 0.x.y builds the v0
+  # track, 1.x.y (and 1.0.0-alpha.N) the v1 track. common/vars.mk reads
+  # YS_API_VERSION as the default for its api= build parameter.
+  YS_API_VERSION: ${{ startsWith(inputs.version, '1.') && '1' || '0' }}
+  # A prerelease build (1.0.0-alpha.N) runs only with its exact version
+  # in YS_USE_UNSTABLE_VERSION; a release build ignores an empty value.
+  YS_USE_UNSTABLE_VERSION: ${{ contains(inputs.version, '-') && inputs.version || '' }}
   YS_RELEASE_CI: '1'
   YS_RELEASE_BINDINGS: ${{ inputs.bindings }}
   YS_RELEASE_BINDINGS_SKIP: ${{ inputs.bindings_skip }}
@@ -88,14 +95,15 @@ jobs:
 
     - name: Check version
       run: |
-        if ! [[ "$VERSION" =~ ^0\.[0-9]+\.[0-9]+$ ]]; then
+        if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-alpha\.[0-9]+)?$ ]]
+        then
           echo "ERROR: Invalid version: $VERSION"
           exit 1
         fi
 
-        if [[ $(perl -ne 'print $1 if /^version: (.*)/' Meta) != \
+        if [[ $(perl -ne "print \$1 if /^  v$YS_API_VERSION: (.*)/" Meta) != \
               "$VERSION" ]]; then
-          echo "ERROR: Meta version does not match $VERSION"
+          echo "ERROR: Meta v$YS_API_VERSION version does not match $VERSION"
           exit 1
         fi
 
@@ -208,8 +216,8 @@ jobs:
         python -m venv "$RUNNER_TEMP/yamlscript-wheel"
         source "$RUNNER_TEMP/yamlscript-wheel/bin/activate"
         python -m pip install release-wheels/*manylinux_2_31_x86_64.whl
-        python -c 'import yamlscript; assert \
-          yamlscript.YAMLScript().load("!ys-0\ninc: 41") == 42'
+        python -c "import yamlscript; assert \
+          yamlscript.YAMLScript().load('!ys-$YS_API_VERSION\ninc: 41') == 42"
 
     - name: Run tests
       env:
@@ -277,8 +285,8 @@ jobs:
         python -m venv "$RUNNER_TEMP/yamlscript-wheel"
         source "$RUNNER_TEMP/yamlscript-wheel/bin/activate"
         python -m pip install release-wheels/*manylinux_2_31_x86_64.whl
-        python -c 'import yamlscript; assert \
-          yamlscript.YAMLScript().load("!ys-0\ninc: 41") == 42'
+        python -c "import yamlscript; assert \
+          yamlscript.YAMLScript().load('!ys-$YS_API_VERSION\ninc: 41') == 42"
 
     - name: Run tests
       env:
@@ -352,8 +360,8 @@ jobs:
         python -m venv "$RUNNER_TEMP/yamlscript-wheel"
         source "$RUNNER_TEMP/yamlscript-wheel/bin/activate"
         python -m pip install release-wheels/*macosx_14_0_arm64.whl
-        python -c 'import yamlscript; assert \
-          yamlscript.YAMLScript().load("!ys-0\ninc: 41") == 42'
+        python -c "import yamlscript; assert \
+          yamlscript.YAMLScript().load('!ys-$YS_API_VERSION\ninc: 41') == 42"
 
     - name: Run tests
       env:
@@ -435,8 +443,8 @@ jobs:
         python -m venv "$RUNNER_TEMP/yamlscript-wheel"
         source "$RUNNER_TEMP/yamlscript-wheel/bin/activate"
         python -m pip install release-wheels/*macosx_14_0_arm64.whl
-        python -c 'import yamlscript; assert \
-          yamlscript.YAMLScript().load("!ys-0\ninc: 41") == 42'
+        python -c "import yamlscript; assert \
+          yamlscript.YAMLScript().load('!ys-$YS_API_VERSION\ninc: 41') == 42"
 
     - name: Run tests
       env:
@@ -778,7 +786,7 @@ jobs:
         ys_dir="release-ys/ys-$VERSION-macos-x64"
         libys_dir="release-libys/libys-$VERSION-macos-x64"
         arch -x86_64 "$ys_dir/ys-$VERSION" --version
-        test "$(printf '%s\n' '!ys-0' '=>: 6 * 7' | \
+        test "$(printf '%s\n' "!ys-$YS_API_VERSION" '=>: 6 * 7' | \
           arch -x86_64 "$ys_dir/ys-$VERSION" -l -)" = 42
         cp "$libys_dir/libys.$VERSION.h" "$libys_dir/libys.h"
         clang -arch x86_64 -pthread -I"$libys_dir" \
@@ -829,7 +837,7 @@ jobs:
         ys_dir="release-ys/ys-$VERSION-macos-x64"
         libys_dir="release-libys/libys-$VERSION-macos-x64"
         arch -x86_64 "$ys_dir/ys-$VERSION" --version
-        test "$(printf '%s\n' '!ys-0' '=>: 6 * 7' | \
+        test "$(printf '%s\n' "!ys-$YS_API_VERSION" '=>: 6 * 7' | \
           arch -x86_64 "$ys_dir/ys-$VERSION" -l -)" = 42
         cp "$libys_dir/libys.$VERSION.h" "$libys_dir/libys.h"
         clang -arch x86_64 -pthread -I"$libys_dir" \
@@ -966,7 +974,7 @@ jobs:
           grep -Fx "ys-$VERSION-windows-arm64/ys.exe"
         unzip -Z1 \
           "release-artifacts/windows-arm64/ys-$VERSION-windows-arm64.zip" |
-          grep -Fx "ys-$VERSION-windows-arm64/ys-0.exe"
+          grep -Fx "ys-$VERSION-windows-arm64/ys-$YS_API_VERSION.exe"
         unzip -Z1 \
           "release-artifacts/windows-arm64/libys-$VERSION-windows-arm64.zip" |
           grep -Fx "libys-$VERSION-windows-arm64/libys.dll"
@@ -1040,7 +1048,7 @@ jobs:
           grep -Fx "ys-$VERSION-windows-arm64/ys.exe"
         unzip -Z1 \
           "release-artifacts/windows-arm64/ys-$VERSION-windows-arm64.zip" |
-          grep -Fx "ys-$VERSION-windows-arm64/ys-0.exe"
+          grep -Fx "ys-$VERSION-windows-arm64/ys-$YS_API_VERSION.exe"
         unzip -Z1 \
           "release-artifacts/windows-arm64/libys-$VERSION-windows-arm64.zip" |
           grep -Fx "libys-$VERSION-windows-arm64/libys.dll"
@@ -1239,7 +1247,7 @@ jobs:
           -C release-wasm
         ys_wasm="release-wasm/ys-$VERSION-wasm-p1/ys.wasm"
         wasmtime run "$ys_wasm" --version
-        [[ $(printf '%s\n' '!ys-0' '=>: 1 + 2' |
+        [[ $(printf '%s\n' "!ys-$YS_API_VERSION" '=>: 1 + 2' |
           wasmtime run "$ys_wasm" -l -) == 3 ]]
         for module in fs http ipc pods; do
           output=$(wasmtime run "$ys_wasm" -e "use: $module" 2>&1 || true)
@@ -1287,7 +1295,7 @@ jobs:
           -C release-wasm
         ys_wasm="release-wasm/ys-$VERSION-wasm-p1/ys.wasm"
         wasmtime run "$ys_wasm" --version
-        [[ $(printf '%s\n' '!ys-0' '=>: 1 + 2' |
+        [[ $(printf '%s\n' "!ys-$YS_API_VERSION" '=>: 1 + 2' |
           wasmtime run "$ys_wasm" -l -) == 3 ]]
         for module in fs http ipc pods; do
           output=$(wasmtime run "$ys_wasm" -e "use: $module" 2>&1 || true)
@@ -1345,6 +1353,11 @@ jobs:
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
+        if [[ $VERSION == *-* ]]; then
+          flags=(--prerelease --latest=false)
+        else
+          flags=(--prerelease=false --latest)
+        fi
         if gh release view "$VERSION" >/dev/null 2>&1; then
           echo "Release $VERSION already exists"
         else
@@ -1352,7 +1365,7 @@ jobs:
             --title "$VERSION" \
             --notes-file release-notes.txt \
             --draft=false \
-            --prerelease=false
+            "${flags[@]}"
         fi
 
   test-windows:
@@ -1458,8 +1471,8 @@ jobs:
         python -m venv "$RUNNER_TEMP/yamlscript-wheel"
         source "$RUNNER_TEMP/yamlscript-wheel/Scripts/activate"
         python -m pip install release-wheels/*win_amd64.whl
-        python -c 'import yamlscript; assert \
-          yamlscript.YAMLScript().load("!ys-0\ninc: 41") == 42'
+        python -c "import yamlscript; assert \
+          yamlscript.YAMLScript().load('!ys-$YS_API_VERSION\ninc: 41') == 42"
 
     - name: Add libys to PATH
       run: |
@@ -1584,8 +1597,8 @@ jobs:
         python -m venv "$RUNNER_TEMP/yamlscript-wheel"
         source "$RUNNER_TEMP/yamlscript-wheel/Scripts/activate"
         python -m pip install release-wheels/*win_amd64.whl
-        python -c 'import yamlscript; assert \
-          yamlscript.YAMLScript().load("!ys-0\ninc: 41") == 42'
+        python -c "import yamlscript; assert \
+          yamlscript.YAMLScript().load('!ys-$YS_API_VERSION\ninc: 41') == 42"
 
     - name: Add libys to PATH
       run: |
@@ -1689,6 +1702,11 @@ jobs:
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
+        if [[ $VERSION == *-* ]]; then
+          flags=(--prerelease --latest=false)
+        else
+          flags=(--prerelease=false --latest)
+        fi
         if gh release view "$VERSION" >/dev/null 2>&1; then
           echo "Release $VERSION already exists"
         else
@@ -1696,7 +1714,7 @@ jobs:
             --title "$VERSION" \
             --notes-file release-notes.txt \
             --draft=false \
-            --prerelease=false
+            "${flags[@]}"
         fi
         gh release upload "$VERSION" \
           ./ys-*.tar.xz ./ys-*.zip ./libys-*.tar.xz ./libys-*.zip \
@@ -1756,6 +1774,7 @@ jobs:
       ${{
         always() &&
         !cancelled() &&
+        !contains(inputs.version, '-') &&
         !inputs.publish_bindings_only &&
         !inputs.tests_only &&
         (needs.upload-assets.result == 'success' ||
@@ -2003,6 +2022,7 @@ jobs:
     permissions:
       contents: write
     env:
+      YS_RELEASE_VERSION_NEW: ${{ inputs.version }}
       GH_TOKEN: ${{ secrets.YAMLSCRIPT_RELEASE_TOKEN }}
       GITHUB_TOKEN: ${{ secrets.YAMLSCRIPT_RELEASE_TOKEN }}
     steps:

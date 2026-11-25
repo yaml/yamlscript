@@ -9,7 +9,9 @@
    [clj-yaml.core :as yaml]
    [clojure.string :as str]
    [clojure.test :as test]
-   [ys.v0.common]))
+   [clojure.walk :as walk]
+   [yamlscript.version :as version]
+   [yamlscript.common]))
 
 
 ;; ----------------------------------------------------------------------------
@@ -79,7 +81,7 @@
         (->> ns
           ns-publics
           keys
-          (filter #(re-matches #"test-.*-\d+" (str %1)))
+          (filter #(re-matches #"test-.*-\d+(-v\d+)?" (str %1)))
           sort)]
     (doseq [test tests]
       (let [label (:name (meta test))]
@@ -130,7 +132,8 @@
                     vec)
                   (->> ns
                     ns-interns
-                    (filter #(re-matches #"test-.*-\d+" (str (first %1))))
+                    (filter #(re-matches #"test-.*-\d+(-v\d+)?"
+                               (str (first %1))))
                     (sort-by first)
                     (map second)
                     vec)))]
@@ -168,12 +171,64 @@
   (->> ns
     ns-publics
     keys
-    (filter #(re-matches #"test-.*-\d+" (str %1)))
+    (filter #(re-matches #"test-.*-\d+(-v\d+)?" (str %1)))
     (map #(ns-unmap ns %1))
     vec))
 
 (defmacro remove-tests []
   `(do-remove-tests ~*ns*))
+
+;; ----------------------------------------------------------------------------
+;; Major version passes
+;;
+;; The test files are written with the `!ys-0` tags. A build that runs more
+;; than one major version (yamlscript.version/supported-majors) loads each
+;; file once per major: the later passes rewrite every `ys-0` tag in a test
+;; case to that major's tag and suffix the test names with `-v<major>`.
+;; A case marked `v0: true` or `v1: true` runs only in that major's pass;
+;; unmarked cases run in every pass. The :test function sees the pass as
+;; (:major test) and can use (ys-tag test) for the tag string.
+;; ----------------------------------------------------------------------------
+
+(def tag-regex
+  "A ys-0 tag name wherever it appears in a test case string: after `!`,
+  in a shebang line or in expected parse events. Dotted versions like
+  ys-0.3.7 are left alone."
+  #"(?<![\w.-])ys-0(?![\w.])")
+
+(def ns-regex
+  "A ys.v0 (or ys::v0) namespace name in a test case string: the
+  umbrella, or a ys.v0.* standard library layer."
+  #"\bys(\.|::)v0(?![\w-])")
+
+(defn retag
+  "Rewrite the ys-0 tags of a test case for another major version."
+  [test major]
+  (if (zero? major)
+    test
+    (let [tag (version/tag-of major)
+          ns-tag (str "ys$1v" major)
+          rewrite #(-> %1
+                     (str/replace tag-regex tag)
+                     (str/replace ns-regex ns-tag))]
+      (-> (walk/postwalk
+            #(if (string? %1) (rewrite %1) %1)
+            test)
+        (assoc :name (:name test))))))
+
+(defn- for-major?
+  "True when a test case runs in the pass for major: it has no v<N>
+  marker, or it has this major's marker."
+  [test major]
+  (let [markers (filter #(and (keyword? %1) (re-matches #"v\d+" (name %1)))
+                  (keys test))]
+    (or (empty? markers)
+      (boolean (get test (keyword (str "v" major)))))))
+
+(defn ys-tag
+  "The `!ys-<major>` tag for a test case's major version pass."
+  [test]
+  (str "!" (version/tag-of (:major test 0))))
 
 (defn do-load-yaml-test-files
   [ns files conf]
@@ -185,8 +240,10 @@
             {:keys [yaml-file
                     pick
                     test
-                    want]} conf
+                    want
+                    majors]} conf
             test-fn test
+            majors (or majors version/supported-majors)
             tests (read-tests yaml-file pick)
             only (vec (filter :ONLY tests))
             tests (if (seq only)
@@ -194,8 +251,12 @@
                     tests)
             file-name (str (last (str/split yaml-file #"/")))
             file-name (str/replace file-name #"\..*$" "")]
-        (doseq [test tests]
-          (let [test-name (str "test-" file-name "-" (:num test))]
+        (doseq [major majors
+                test tests
+                :when (for-major? test major)]
+          (let [test (assoc (retag test major) :major major)
+                test-name (str "test-" file-name "-" (:num test)
+                            (when (pos? major) (str "-v" major)))]
             (add-test-to-ns
               ns
               (with-meta

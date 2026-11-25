@@ -15,14 +15,14 @@
    [sci.impl.namespaces]
    [yamlscript.cache :as cache]
    [yamlscript.deps :as deps]
-   [ys.v0.common :refer [abspath dirname get-yspath]]
+   [yamlscript.common :refer [abspath dirname get-yspath]]
    [yamlscript.compiler]
    [yamlscript.constructor]
-   [yamlscript.global :as G]
-   [yamlscript.re :as re]
-   [ys.v0.imports :as imports]
-   [ys.v0.manifest :as manifest]
-   [ys.v0.ys :as ys])
+   [yamlscript.engine :as G]
+   [yamlscript.lex :as re]
+   [yamlscript.imports :as imports]
+   [yamlscript.manifest :as manifest]
+   [yamlscript.ys :as ys])
   (:refer-clojure
    :exclude [load-file]))
 
@@ -55,7 +55,7 @@
 
 ;; ----------------------------------------------------------------------------
 
-;; XXX Duplicated logic from ys.ys/eval
+;; XXX Duplicated logic from yamlscript.bridge/eval
 (defn load-code-ys
   "Load code ys into the YAMLScript runtime."
   [code file]
@@ -272,14 +272,15 @@
   (some options [:get :all :none :not]))
 
 (defn- clear-std-refers [ns]
-  (let [syms (-> 'ys.v0.std ns-publics keys sort vec)
+  (let [syms (-> 'yamlscript.std ns-publics keys sort vec)
         code (str
                "(let [interns (ns-interns *ns*)] "
                "(doseq [sym '" (pr-str syms) "] "
                "(let [owner (some-> (get (ns-refers *ns*) sym) "
                "meta :ns ns-name)] "
                "(when (and (not (contains? interns sym)) "
-               "(contains? '#{std ys.std ys.v0.std} owner)) "
+               "(contains? '#{std ys.std yamlscript.std ys.v0.std ys.v1.std} "
+               "owner)) "
                "(ns-unmap *ns* sym)))) "
                "(refer-clojure :exclude '" (pr-str syms) "))")]
     (sci/eval-string+ (context) code {:ns ns})))

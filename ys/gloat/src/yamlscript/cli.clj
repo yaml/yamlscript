@@ -6,19 +6,20 @@
    [clojure.string :as str]
    [yamlscript.compiler :as compiler]
    [yamlscript.glojure-runtime :as runtime]
-   [yamlscript.global :as global]
+   [yamlscript.engine :as engine]
    [yamlscript.module.pprint :as pprint]
    [yamlscript.process :as process]
    [yamlscript.util.install :as util]
    [yamlscript.util.compile :as build]
    [yamlscript.util-platform :as util-platform]
    [yamlscript.module.csv :as csv]
-   [ys.v0.global :as v0-global]
-   [ys.v0.ipc :as ipc]
-   [ys.v0.json :as json]
-   [ys.v0.yaml :as yaml]))
+   [yamlscript.global :as global]
+   [yamlscript.ipc :as ipc]
+   [yamlscript.json :as json]
+   [yamlscript.yaml :as yaml]
+   [yamlscript.version :as version]))
 
-(def yamlscript-version "0.3.7")
+(def yamlscript-version version/version)
 
 (def usage-text
   (str
@@ -63,8 +64,8 @@
   (System/getenv name))
 
 (defn die [message]
-  (fmt.Fprintln os.Stderr (str @global/error-msg-prefix message))
-  (global/reset-error-msg-prefix!)
+  (fmt.Fprintln os.Stderr (str @engine/error-msg-prefix message))
+  (engine/reset-error-msg-prefix!)
   (os.Exit 1))
 
 (defn need-value [option more inline]
@@ -280,18 +281,21 @@
       (looks-like-expression? argument)
       (not (file-exists? argument)))))
 
-(defn mode-tag [opts code]
+(defn mode-tag
+  "Add the mode tag of the build's YS version to untagged -e code."
+  [opts code]
   (if (or (:clojure opts)
-          (re-find #"(?m)^(?:---\s+)?!(?:yamlscript/v0|YS-v0|ys-0)"
+          (re-find #"(?m)^(?:---\s+)?!(?:yamlscript/v0|YS-v0|ys-\d)"
             code))
     code
-    (let [mode (:mode opts)]
+    (let [mode (:mode opts)
+          tag version/default-tag]
       (str (cond
-             (#{"c" "code"} mode) "--- !ys-0\n"
-             (#{"d" "data"} mode) "--- !ys-0:\n"
+             (#{"c" "code"} mode) (str "--- !" tag "\n")
+             (#{"d" "data"} mode) (str "--- !" tag ":\n")
              (#{"b" "bare"} mode) "---\n"
              (:load opts) "---\n"
-             :else "--- !ys-0\n")
+             :else (str "--- !" tag "\n"))
         code))))
 
 (defn expression-code [opts expressions]
@@ -356,7 +360,7 @@
      :load load?}))
 
 (defn compile-code [code opts]
-  (reset! global/opts
+  (reset! engine/opts
     {:compile (:compile opts)
      :debug-stage
      (if (:debug opts)
@@ -371,45 +375,47 @@
         (compiler/compile-with-options code (:on-document opts))
         (compiler/compile code (:on-document opts)))
       (catch go/any error
-        (global/reset-error-msg-prefix! "Compile error: ")
+        (engine/reset-error-msg-prefix! "Compile error: ")
         (throw error)))))
 
-(def v0-header
-  "(ns main (:require ys.v0))\n(ys.v0/init)\n")
+;; The -T bb/clj/clj+ headers are templates. {{ns}} is the umbrella
+;; namespace (ys.v0 or ys.v1) and {{version}} that track's version; they
+;; are filled in for the YS version of the compiled stream.
+(def ys-header
+  "(ns main (:require {{ns}}))\n({{ns}}/init)\n")
 
 (def data-json-version "2.4.0")
 
-(def v0-bb-header
+(def ys-bb-header
   (str
     "(when (System/getProperty \"babashka.version\")\n"
     "  (let [m2 (str (System/getProperty \"user.home\")"
     " \"/.m2/repository/\")\n"
-    "        jars [(str m2 \"org/yamlscript/ys.v0/"
-    yamlscript-version "/ys.v0-" yamlscript-version ".jar\")\n"
+    "        jars [(str m2 \"org/yamlscript/{{ns}}/"
+    "{{version}}/{{ns}}-{{version}}.jar\")\n"
     "              (str m2 \"org/clojure/data.json/"
     data-json-version "/data.json-" data-json-version ".jar\")]]\n"
     "    (if (every? #(.exists (java.io.File. %)) jars)\n"
     "      ((requiring-resolve 'babashka.classpath/add-classpath)\n"
     "       (clojure.string/join java.io.File/pathSeparator jars))\n"
     "      ((requiring-resolve 'babashka.deps/add-deps)\n"
-    "       '{:deps {org.yamlscript/ys.v0 {:mvn/version \""
-    yamlscript-version "\"}}}))))\n"))
+    "       '{:deps {org.yamlscript/{{ns}} {:mvn/version \""
+    "{{version}}\"}}}))))\n"))
 
-(def v0-clj-plus-header
+(def ys-clj-plus-header
   (str
     "(ns main (:require [clojurestar.deps :refer [require-deps]]))\n"
-    "(when-not (find-ns 'ys.v0)\n"
+    "(when-not (find-ns '{{ns}})\n"
     "  (require-deps\n"
-    "    [\"mvn:org.yamlscript/ys.v0@"
-    yamlscript-version "/ys.v0\" :as ys.v0]))\n"
-    "(ys.v0/init)\n"))
+    "    [\"mvn:org.yamlscript/{{ns}}@{{version}}/{{ns}}\" :as {{ns}}]))\n"
+    "({{ns}}/init)\n"))
 
-(def v0-clj-header
+(def ys-clj-header
   (str
     "(when-not (or (System/getProperty \"babashka.version\")\n"
     "              (System/getProperty \"jolt.version\"))\n"
-    "  (or (find-ns 'ys.v0)\n"
-    "      (try (require 'ys.v0) true (catch Exception _ false))\n"
+    "  (or (find-ns '{{ns}})\n"
+    "      (try (require '{{ns}}) true (catch Exception _ false))\n"
     "      (eval\n"
     "        '(let [t (Thread/currentThread)\n"
     "               cl (clojure.lang.DynamicClassLoader.\n"
@@ -418,19 +424,33 @@
     "           (with-bindings"
     " {(requiring-resolve 'clojure.core/*repl*) true}\n"
     "             ((requiring-resolve 'clojure.repl.deps/add-libs)\n"
-    "              '{org.yamlscript/ys.v0 {:mvn/version \""
-    yamlscript-version "\"}}))\n"
+    "              '{org.yamlscript/{{ns}} {:mvn/version \""
+    "{{version}}\"}}))\n"
     "           (with-bindings {clojure.lang.Compiler/LOADER cl}\n"
-    "             (require 'ys.v0)\n"
+    "             (require '{{ns}})\n"
     "             (doseq [lib '[flatland.ordered.map clj-yaml.core\n"
     "                           clojure.data.json clojure.data.csv\n"
     "                           babashka.process babashka.http-client]]\n"
     "               (try (require lib) (catch Throwable _))))))))\n"))
 
-(def code-headers
-  {"bb" (str v0-bb-header v0-header)
-   "clj" (str v0-clj-header v0-header)
-   "clj+" v0-clj-plus-header})
+(defn render-header
+  "Fill a -T header template in for a YS major version."
+  [template major]
+  (-> template
+    (str/replace "{{ns}}" (build/ys-ns major))
+    (str/replace "{{version}}" (version/version-of major))))
+
+(defn code-headers
+  "The -T headers for a YS major version."
+  [major]
+  {"bb" (render-header (str ys-bb-header ys-header) major)
+   "clj" (render-header (str ys-clj-header ys-header) major)
+   "clj+" (render-header ys-clj-plus-header major)})
+
+(defn stream-major
+  "The YS major version of the stream just compiled."
+  []
+  (build/stream-major @global/stream-version))
 
 (defn external-format [code formatter]
   (when (= runtime.GOOS "wasip1")
@@ -455,7 +475,7 @@
 (defn compile-output [opts code]
   (let [code (pretty-code code)
         target (:to opts)]
-    (if-let [header (code-headers target)]
+    (if-let [header (get (code-headers (stream-major)) target)]
       (str (when (and (= target "bb") (:output opts))
              "#!/usr/bin/env bb\n")
         header "\n" code)
@@ -512,11 +532,11 @@
     (let [result (if (seq (:documents info))
                    (reduce (fn [_ document]
                              (runtime/eval-code (:code document)
-                               (:auto-use-v0 document)))
+                               (:auto-use document)))
                      nil (:documents info))
                    (runtime/eval-code code))
           results (if (and (:stream opts) (:load info))
-                    @v0-global/stream-values
+                    @global/stream-values
                     [result])]
       (cond
         (:print opts)
@@ -564,6 +584,13 @@
         _ (reset! current-options opts)]
     (when (env "YS_SHOW_OPTS")
       (println (yaml/dump {:opts opts :args (:arguments opts)})))
+    ;; --help (also bare `ys`) and --version work in every build, with or
+    ;; without YS_USE_UNSTABLE_VERSION; everything else is behind the
+    ;; alpha gate:
+    (when-not (or (:help opts) (:version opts)
+                (and (empty? argv) (not (:load opts))))
+      (when-let [error (version/alpha-gate-error)]
+        (die error)))
     (cond
       (:help opts) (println usage-text)
       (:version opts)
@@ -580,7 +607,7 @@
                        (not (:clojure opts)))
                    (assoc opts :on-document
                      #(swap! documents conj
-                        (assoc % :auto-use-v0
+                        (assoc % :auto-use
                           (>= (:source-line %) expression-line))))
                    opts)
             code (compile-code (:code info) opts)
@@ -598,8 +625,8 @@
                 (when (= runtime.GOOS "wasip1")
                   (throw (ex-info "Gloat compilation is not available in the WASI build" {})))
                 (build/compile! ctx opts
-                  (build/gloat-source (pretty-code code) yamlscript-version)
-                  (:file info)))
+                  (build/gloat-source (pretty-code code) (stream-major))
+                  (:file info) (stream-major)))
               (build/write-source! ctx opts (str (compile-output opts code) "\n"))))
           (run-code opts info code))))))
 

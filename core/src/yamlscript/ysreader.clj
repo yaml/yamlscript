@@ -11,12 +11,12 @@
    [yamlscript.ast :as ast :refer
     [Bln Chr Form Key Lst Nil Num
      QSym Qts Rgx Spc Splat Str Sym Tok Tup Vec]]
-   [ys.v0.common]
-   [yamlscript.global :as global]
-   [yamlscript.re :as re]
+   [yamlscript.common]
+   [yamlscript.engine :as engine]
+   [yamlscript.lex :as re]
    [yamlscript.references :as references]
-   [ys.v0.debug :as debug]
-   [ys.v0.util :as util])
+   [yamlscript.debug :as debug]
+   [yamlscript.util :as util])
   (:refer-clojure :exclude [Map Set read-string]))
 
 (defn is-clojure-comment?
@@ -517,7 +517,7 @@
 (defn read-dq-string
   "Read a double-quoted string token into an AST form."
   [string]
-  (let [build-xstr @yamlscript.global/build-xstr]
+  (let [build-xstr @yamlscript.engine/build-xstr]
     (-> string
       (subs 1 (dec (count string)))
       str-unescape

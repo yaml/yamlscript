@@ -277,7 +277,7 @@ The WASI release contains the `ys` executable only.
 The native builds pin Gloat, Glojure, and the `ys-v0-glj` source revision in
 `common/glojure.mk`.
 They fetch the inputs into `.cache/` and regenerate the runtime from this
-checkout's `core/src` before compiling either `ys` or `libys`.
+checkout's `core/lib` before compiling either `ys` or `libys`.
 This automatically includes the version bump performed by `make release` and
 does not require publishing the new `ys.v0` JAR before building the release.
 

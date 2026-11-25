@@ -12,6 +12,20 @@
 
 (def data-json-version "2.4.0")
 
+;; Release versions: 0.3.7, 1.0.0-alpha.1
+(def version-pattern "[0-9]+\\.[0-9]+\\.[0-9]+(?:-[a-z]+\\.[0-9]+)?")
+(def version-regex (re-pattern version-pattern))
+
+(defn major
+  "The major version (the release track) of a version string."
+  [version]
+  (first (str/split version #"\.")))
+
+(defn runtime-ns
+  "The ys.vN namespace of the track that a version belongs to."
+  [version]
+  (str "ys.v" (major version)))
+
 (defn fail [message]
   (throw (ex-info message {})))
 
@@ -83,15 +97,25 @@
 (defn download [ctx url target]
   (run! ctx "curl" "-fsSL" "--retry" "2" "-o" target url))
 
-(defn release-info [ctx]
-  (let [version (setting ctx "VERSION")
-        _ (when (and version
-                     (not (re-matches #"[0-9]+\.[0-9]+\.[0-9]+" version)))
-            (fail (str "Invalid VERSION: " version)))
-        url (str release-api (if version (str "/tags/" version) "/latest"))
-        info ((:json ctx) (run! ctx "curl" "-fsSL" url))]
-    (when-not (re-matches #"[0-9]+\.[0-9]+\.[0-9]+"
-                (or (get info "tag_name") ""))
+(defn release-info
+  "The GitHub release to install: the VERSION setting, or the newest
+  release of this binary's track (a 1.x binary follows the 1.x
+  prereleases, a 0.x binary the 0.x releases)."
+  [ctx version]
+  (let [wanted (setting ctx "VERSION")
+        _ (when (and wanted (not (re-matches version-regex wanted)))
+            (fail (str "Invalid VERSION: " wanted)))
+        track (major version)
+        info (if wanted
+               ((:json ctx)
+                (run! ctx "curl" "-fsSL" (str release-api "/tags/" wanted)))
+               (or (some #(when (= track (major (or (get % "tag_name") "0")))
+                            %)
+                     ((:json ctx)
+                      (run! ctx "curl" "-fsSL"
+                        (str release-api "?per_page=100"))))
+                 (fail (str "No " track ".x release found."))))]
+    (when-not (re-matches version-regex (or (get info "tag_name") ""))
       (fail "Release metadata has no valid version."))
     info))
 
@@ -108,7 +132,8 @@
 (defn archive-info [path]
   (let [name (last (str/split path #"/"))
         match (re-matches
-                #"(ys|libys)-([0-9]+\.[0-9]+\.[0-9]+)-(linux|macos)-(x64|arm64|aarch64)\.tar\.xz"
+                (re-pattern (str "(ys|libys)-(" version-pattern ")"
+                              "-(linux|macos)-(x64|arm64|aarch64)\\.tar\\.xz"))
                 name)]
     (when-not match (fail (str "Unsupported release archive: " name)))
     {:name (nth match 1) :version (nth match 2)
@@ -131,8 +156,9 @@
   (str dir "/" root))
 
 (defn extract-runtime [ctx repository version]
-  (let [jar (str repository "/org/yamlscript/ys.v0/" version
-             "/ys.v0-" version ".jar")]
+  (let [ns (runtime-ns version)
+        jar (str repository "/org/yamlscript/" ns "/" version
+             "/" ns "-" version ".jar")]
     (when (and (test-path ctx "-f" jar)
                (not (test-path ctx "-e" (str jar ".d")))
                (= 0 (:exit ((:run ctx) ["unzip" "-v"]))))
@@ -150,20 +176,23 @@
 (defn install-bundled-m2 [ctx source version]
   (when (and (test-path ctx "-d" source) (not= "0" (setting ctx "M2")))
     (if (= "0" (str/trim (run! ctx "id" "-u")))
-      (say ctx (str "Not installing the ys.v0 jars into ~/.m2 "
+      (say ctx (str "Not installing the " (runtime-ns version)
+                 " jars into ~/.m2 "
                  "(running as root).\n"
                  "Run 'ys --install-m2' as a normal user to enable "
                  "Java-free 'ys -T bb' scripts."))
       (let [repository (m2-directory ctx)]
         (install-tree ctx source repository)
         (extract-runtime ctx repository version)
-        (say ctx "Installed the ys.v0 jars into ~/.m2/repository")))))
+        (say ctx (str "Installed the " (runtime-ns version)
+                   " jars into ~/.m2/repository"))))))
 
 (defn payload-files [ctx source name version]
   (let [files ((:entries ctx) source)
         files (filter
                 (if (= name "ys")
-                  #(contains? #{"ys" "ys-0" (str "ys-" version)} %)
+                  #(contains? #{"ys" (str "ys-" (major version))
+                                (str "ys-" version)} %)
                   #(boolean
                      (re-matches #"libys[^/]*\.(so|dylib)(\.[0-9.]+)?" %)))
                 files)]
@@ -195,9 +224,10 @@
     (say ctx (str "Installed " name " " version " into " destination))))
 
 (defn install-m2 [ctx version]
-  (let [repository (m2-directory ctx)]
+  (let [repository (m2-directory ctx)
+        ns (runtime-ns version)]
     (doseq [[path name repo]
-            [[(str "org/yamlscript/ys.v0/" version) (str "ys.v0-" version)
+            [[(str "org/yamlscript/" ns "/" version) (str ns "-" version)
               "https://repo.clojars.org"]
              [(str "org/clojure/data.json/" data-json-version)
               (str "data.json-" data-json-version)
@@ -218,12 +248,12 @@
                 (finally (cleanup ctx stage))))))))
     (extract-runtime ctx repository version)))
 
-(defn install-release [ctx command]
+(defn install-release [ctx command version]
   (let [host (platform ctx)
         destination (prefix ctx)
         local (setting ctx "TARBALL")
         local (when local (absolute ctx local))
-        info (when-not local (release-info ctx))
+        info (when-not local (release-info ctx version))
         names (cond local [(:name (archive-info local))]
                     (setting ctx "BIN") ["ys"]
                     (or (= command :install) (setting ctx "LIB")) ["libys"]
@@ -270,4 +300,4 @@
   (platform ctx)
   (if (= command :install-m2)
     (install-m2 ctx version)
-    (install-release ctx command)))
+    (install-release ctx command version)))

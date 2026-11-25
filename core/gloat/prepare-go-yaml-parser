@@ -1,331 +1,348 @@
-#!/usr/bin/env bash
+#!/usr/bin/env ys-0
 
-set -euo pipefail
+# Generate the internal/goyamlparser package of the Glojure (Go) build
+# from a go-yaml checkout: its internal/libyaml files renamed into the
+# goyamlparser package, its LICENSE and NOTICE, and the two support files
+# support-go and adapter-go defined below.
 
-src=${1:?source go-yaml directory required}
-dst=${2:?destination package directory required}
-perl=${PERL:-perl}
+use: fs
 
-pkg_src=$src/internal/libyaml
-for file in yaml.go errors.go reader.go scanner.go parser.go; do
-  test -f "$pkg_src/$file"
-done
-test -f "$src/LICENSE"
-test -f "$src/NOTICE"
+go-files =::
+- yaml.go
+- errors.go
+- reader.go
+- scanner.go
+- parser.go
 
-rm -rf "$dst"
-mkdir -p "$dst"
+defn main(*args):
+  when args.# != 2:
+    die: "usage: $FILE SRC-DIR DST-DIR"
+  src dst =: args
+  pkg-src =: "$src/internal/libyaml"
 
-cp "$src/LICENSE" "$src/NOTICE" "$dst/"
+  each file go-files:
+    when-not fs/e("$pkg-src/$file") && fs/f("$pkg-src/$file"):
+      die: "No such file: $pkg-src/$file"
+  each file qw(LICENSE NOTICE):
+    when-not fs/e("$src/$file") && fs/f("$src/$file"):
+      die: "No such file: $src/$file"
 
-for file in yaml.go errors.go reader.go scanner.go parser.go; do
-  "$perl" -0pe 's/\bpackage libyaml\b/package goyamlparser/' \
-    < "$pkg_src/$file" > "$dst/$file"
-done
+  fs/rm-r: dst
+  fs/mkdir-p: dst
 
-cat > "$dst/support.go" <<'GO'
-package goyamlparser
+  each file qw(LICENSE NOTICE):
+    fs/cp "$src/$file": "$dst/$file"
 
-import "fmt"
+  # Only the package clause is renamed (the first match):
+  each file go-files:
+    text =: read("$pkg-src/$file")
+    write "$dst/$file":
+      text.replace1(/\bpackage libyaml\b/ 'package goyamlparser')
 
-type Style uint32
+  write "$dst/support.go": support-go()
+  write "$dst/adapter.go": adapter-go()
 
-type DepthKind string
+defn support-go():: |
+  package goyamlparser
 
-const (
-	DepthKindFlow  DepthKind = "flow"
-	DepthKindBlock DepthKind = "block"
-)
+  import "fmt"
 
-type DepthContext struct {
-	Kind DepthKind
-}
+  type Style uint32
 
-type IndentMode string
+  type DepthKind string
 
-const (
-	IndentModeAuto IndentMode = "auto"
-	IndentModeTabs IndentMode = "tabs"
-)
+  const (
+  	DepthKindFlow  DepthKind = "flow"
+  	DepthKindBlock DepthKind = "block"
+  )
 
-type IndentStyle string
+  type DepthContext struct {
+  	Kind DepthKind
+  }
 
-const (
-	IndentStyleAuto   IndentStyle = "auto"
-	IndentStyleSpaces IndentStyle = "spaces"
-	IndentStyleTabs   IndentStyle = "tabs"
-)
+  type IndentMode string
 
-type IndentScope string
+  const (
+  	IndentModeAuto IndentMode = "auto"
+  	IndentModeTabs IndentMode = "tabs"
+  )
 
-const (
-	IndentScopeDocument IndentScope = "document"
-	IndentScopeStream   IndentScope = "stream"
-)
+  type IndentStyle string
 
-type IndentConfig struct {
-	Mode      IndentMode
-	LoadStyle IndentStyle
-	DumpStyle IndentStyle
-	Scope     IndentScope
-}
+  const (
+  	IndentStyleAuto   IndentStyle = "auto"
+  	IndentStyleSpaces IndentStyle = "spaces"
+  	IndentStyleTabs   IndentStyle = "tabs"
+  )
 
-func DefaultDepthCheck(depth int, ctx *DepthContext) error {
-	const maxDepth = 10000
-	if depth > maxDepth {
-		return fmt.Errorf("exceeded max depth of %d", maxDepth)
-	}
-	return nil
-}
+  type IndentScope string
 
-type Composer struct {
-	Parser Parser
-}
+  const (
+  	IndentScopeDocument IndentScope = "document"
+  	IndentScopeStream   IndentScope = "stream"
+  )
 
-func NewComposer(in []byte, options any) *Composer {
-	parser := NewParser()
-	parser.SetInputString(in)
-	return &Composer{Parser: parser}
-}
+  type IndentConfig struct {
+  	Mode      IndentMode
+  	LoadStyle IndentStyle
+  	DumpStyle IndentStyle
+  	Scope     IndentScope
+  }
 
-func (c *Composer) Destroy() {}
+  func DefaultDepthCheck(depth int, ctx *DepthContext) error {
+  	const maxDepth = 10000
+  	if depth > maxDepth {
+  		return fmt.Errorf("exceeded max depth of %d", maxDepth)
+  	}
+  	return nil
+  }
 
-func (e *Event) Delete() {}
-GO
+  type Composer struct {
+  	Parser Parser
+  }
 
-cat > "$dst/adapter.go" <<'GO'
-package goyamlparser
+  func NewComposer(in []byte, options any) *Composer {
+  	parser := NewParser()
+  	parser.SetInputString(in)
+  	return &Composer{Parser: parser}
+  }
 
-import (
-	"fmt"
-	"io"
-	"os"
-	"path/filepath"
-	"strings"
-	"time"
+  func (c *Composer) Destroy() {}
 
-	"github.com/glojurelang/glojure/pkg/lang"
-	"github.com/glojurelang/glojure/pkg/pkgmap"
-)
+  func (e *Event) Delete() {}
 
-// StartCompileProgress returns a completion callback that stops its ticker.
-func StartCompileProgress(pending, success, failure string) func(bool) {
-	started := time.Now()
-	info, err := os.Stderr.Stat()
-	terminal := err == nil && info.Mode()&os.ModeCharDevice != 0 &&
-		os.Getenv("TERM") != "dumb"
-	_, noColor := os.LookupEnv("NO_COLOR")
-	fmt.Fprint(os.Stderr, "… ", pending)
-	done, stopped := make(chan struct{}), make(chan struct{})
-	if terminal {
-		go func() {
-			defer close(stopped)
-			ticker := time.NewTicker(time.Second)
-			defer ticker.Stop()
-			for {
-				select {
-				case <-ticker.C:
-					fmt.Fprint(os.Stderr, ".")
-				case <-done:
-					return
-				}
-			}
-		}()
-	} else {
-		fmt.Fprintln(os.Stderr)
-		close(stopped)
-	}
-	return func(ok bool) {
-		close(done)
-		<-stopped
-		marker, message, color := "X", failure, "\x1b[31m"
-		if ok {
-			marker, color = "√", "\x1b[32m"
-			message = fmt.Sprintf("%s (%.1fs)", success, time.Since(started).Seconds())
-		}
-		if terminal {
-			fmt.Fprint(os.Stderr, "\r\x1b[2K")
-			if !noColor {
-				marker = color + marker + "\x1b[0m"
-			}
-		}
-		fmt.Fprintln(os.Stderr, marker, message)
-	}
-}
+defn adapter-go():: |
+  package goyamlparser
 
-func init() {
-	pkgmap.Set(
-		"github.com/glojurelang/glojure/pkg/lang.NewLazySeq",
-		lang.NewLazySeq,
-	)
-}
+  import (
+  	"fmt"
+  	"io"
+  	"os"
+  	"path/filepath"
+  	"strings"
+  	"time"
 
-func WriteTextFile(path, text string, mode int64) error {
-	return os.WriteFile(path, []byte(text), os.FileMode(mode))
-}
+  	"github.com/glojurelang/glojure/pkg/lang"
+  	"github.com/glojurelang/glojure/pkg/pkgmap"
+  )
 
-// WriteNewTextFile writes compiled source without replacing an existing path.
-func WriteNewTextFile(path, text string, mode int64) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
-		return err
-	}
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, os.FileMode(mode))
-	if err != nil {
-		return err
-	}
-	_, writeErr := io.WriteString(f, text)
-	closeErr := f.Close()
-	if writeErr != nil || closeErr != nil {
-		os.Remove(path)
-		if writeErr != nil {
-			return writeErr
-		}
-		return closeErr
-	}
-	return nil
-}
+  // StartCompileProgress returns a completion callback that stops its ticker.
+  func StartCompileProgress(pending, success, failure string) func(bool) {
+  	started := time.Now()
+  	info, err := os.Stderr.Stat()
+  	terminal := err == nil && info.Mode()&os.ModeCharDevice != 0 &&
+  		os.Getenv("TERM") != "dumb"
+  	_, noColor := os.LookupEnv("NO_COLOR")
+  	fmt.Fprint(os.Stderr, "… ", pending)
+  	done, stopped := make(chan struct{}), make(chan struct{})
+  	if terminal {
+  		go func() {
+  			defer close(stopped)
+  			ticker := time.NewTicker(time.Second)
+  			defer ticker.Stop()
+  			for {
+  				select {
+  				case <-ticker.C:
+  					fmt.Fprint(os.Stderr, ".")
+  				case <-done:
+  					return
+  				}
+  			}
+  		}()
+  	} else {
+  		fmt.Fprintln(os.Stderr)
+  		close(stopped)
+  	}
+  	return func(ok bool) {
+  		close(done)
+  		<-stopped
+  		marker, message, color := "X", failure, "\x1b[31m"
+  		if ok {
+  			marker, color = "√", "\x1b[32m"
+  			message = fmt.Sprintf("%s (%.1fs)", success, time.Since(started).Seconds())
+  		}
+  		if terminal {
+  			fmt.Fprint(os.Stderr, "\r\x1b[2K")
+  			if !noColor {
+  				marker = color + marker + "\x1b[0m"
+  			}
+  		}
+  		fmt.Fprintln(os.Stderr, marker, message)
+  	}
+  }
 
-var (
-	kwEvent  = lang.NewKeyword("event")
-	kwStart  = lang.NewKeyword("start")
-	kwEnd    = lang.NewKeyword("end")
-	kwAnchor = lang.NewKeyword("anchor")
-	kwTag    = lang.NewKeyword("tag")
-	kwFlow   = lang.NewKeyword("flow")
-	kwValue  = lang.NewKeyword("value")
-	kwStyle  = lang.NewKeyword("style")
-	kwName   = lang.NewKeyword("name")
-)
+  func init() {
+  	pkgmap.Set(
+  		"github.com/glojurelang/glojure/pkg/lang.NewLazySeq",
+  		lang.NewLazySeq,
+  	)
+  }
 
-func markVector(mark Mark) any {
-	return lang.NewVector(
-		int64(mark.Line),
-		int64(mark.Column),
-		int64(mark.Index),
-	)
-}
+  func WriteTextFile(path, text string, mode int64) error {
+  	return os.WriteFile(path, []byte(text), os.FileMode(mode))
+  }
 
-func eventValues(name string, event *Event, capacity int) []any {
-	values := make([]any, 0, capacity)
-	return append(
-		values,
-		kwEvent,
-		name,
-		kwStart,
-		markVector(event.StartMark),
-		kwEnd,
-		markVector(event.EndMark),
-	)
-}
+  // WriteNewTextFile writes compiled source without replacing an existing path.
+  func WriteNewTextFile(path, text string, mode int64) error {
+  	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+  		return err
+  	}
+  	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, os.FileMode(mode))
+  	if err != nil {
+  		return err
+  	}
+  	_, writeErr := io.WriteString(f, text)
+  	closeErr := f.Close()
+  	if writeErr != nil || closeErr != nil {
+  		os.Remove(path)
+  		if writeErr != nil {
+  			return writeErr
+  		}
+  		return closeErr
+  	}
+  	return nil
+  }
 
-func ParseYAMLScriptEvents(input string) (any, error) {
-	if input == "" {
-		input = "\n"
-	} else if !strings.HasSuffix(input, "\n") {
-		input += "\n"
-	}
+  var (
+  	kwEvent  = lang.NewKeyword("event")
+  	kwStart  = lang.NewKeyword("start")
+  	kwEnd    = lang.NewKeyword("end")
+  	kwAnchor = lang.NewKeyword("anchor")
+  	kwTag    = lang.NewKeyword("tag")
+  	kwFlow   = lang.NewKeyword("flow")
+  	kwValue  = lang.NewKeyword("value")
+  	kwStyle  = lang.NewKeyword("style")
+  	kwName   = lang.NewKeyword("name")
+  )
 
-	parser := NewParser()
-	parser.SetInputString([]byte(input))
-	defer parser.Delete()
+  func markVector(mark Mark) any {
+  	return lang.NewVector(
+  		int64(mark.Line),
+  		int64(mark.Column),
+  		int64(mark.Index),
+  	)
+  }
 
-	events := make([]any, 0, len(input)/8+8)
-	for {
-		var event Event
-		err := parser.Parse(&event)
-		if err == io.EOF {
-			break
-		}
-		if err != nil {
-			return nil, err
-		}
-		if item := yamlScriptEvent(&event); item != nil {
-			events = append(events, item)
-		}
-		if event.Type == STREAM_END_EVENT {
-			break
-		}
-	}
+  func eventValues(name string, event *Event, capacity int) []any {
+  	values := make([]any, 0, capacity)
+  	return append(
+  		values,
+  		kwEvent,
+  		name,
+  		kwStart,
+  		markVector(event.StartMark),
+  		kwEnd,
+  		markVector(event.EndMark),
+  	)
+  }
 
-	return lang.NewVector(events...), nil
-}
+  func ParseYAMLScriptEvents(input string) (any, error) {
+  	if input == "" {
+  		input = "\n"
+  	} else if !strings.HasSuffix(input, "\n") {
+  		input += "\n"
+  	}
 
-func yamlScriptEvent(event *Event) any {
-	var name string
-	switch event.Type {
-	case DOCUMENT_START_EVENT:
-		name = "document_start"
-	case DOCUMENT_END_EVENT:
-		name = "document_end"
-	case MAPPING_START_EVENT:
-		return collectionEvent(
-			"mapping_start",
-			event,
-			event.MappingStyle() == FLOW_MAPPING_STYLE,
-		)
-	case MAPPING_END_EVENT:
-		name = "mapping_end"
-	case SEQUENCE_START_EVENT:
-		return collectionEvent(
-			"sequence_start",
-			event,
-			event.SequenceStyle() == FLOW_SEQUENCE_STYLE,
-		)
-	case SEQUENCE_END_EVENT:
-		name = "sequence_end"
-	case SCALAR_EVENT:
-		return scalarEvent(event)
-	case ALIAS_EVENT:
-		values := eventValues("alias", event, 8)
-		values = append(values, kwName, string(event.Anchor))
-		return lang.NewMap(values...)
-	default:
-		return nil
-	}
+  	parser := NewParser()
+  	parser.SetInputString([]byte(input))
+  	defer parser.Delete()
 
-	return lang.NewMap(eventValues(name, event, 6)...)
-}
+  	events := make([]any, 0, len(input)/8+8)
+  	for {
+  		var event Event
+  		err := parser.Parse(&event)
+  		if err == io.EOF {
+  			break
+  		}
+  		if err != nil {
+  			return nil, err
+  		}
+  		if item := yamlScriptEvent(&event); item != nil {
+  			events = append(events, item)
+  		}
+  		if event.Type == STREAM_END_EVENT {
+  			break
+  		}
+  	}
 
-func nodeValues(name string, event *Event, capacity int) []any {
-	values := eventValues(name, event, capacity)
-	if len(event.Anchor) > 0 {
-		values = append(values, kwAnchor, string(event.Anchor))
-	}
-	if len(event.Tag) > 0 {
-		values = append(values, kwTag, string(event.Tag))
-	}
-	return values
-}
+  	return lang.NewVector(events...), nil
+  }
 
-func collectionEvent(name string, event *Event, flow bool) any {
-	values := nodeValues(name, event, 12)
-	if flow {
-		values = append(values, kwFlow, true)
-	}
-	return lang.NewMap(values...)
-}
+  func yamlScriptEvent(event *Event) any {
+  	var name string
+  	switch event.Type {
+  	case DOCUMENT_START_EVENT:
+  		name = "document_start"
+  	case DOCUMENT_END_EVENT:
+  		name = "document_end"
+  	case MAPPING_START_EVENT:
+  		return collectionEvent(
+  			"mapping_start",
+  			event,
+  			event.MappingStyle() == FLOW_MAPPING_STYLE,
+  		)
+  	case MAPPING_END_EVENT:
+  		name = "mapping_end"
+  	case SEQUENCE_START_EVENT:
+  		return collectionEvent(
+  			"sequence_start",
+  			event,
+  			event.SequenceStyle() == FLOW_SEQUENCE_STYLE,
+  		)
+  	case SEQUENCE_END_EVENT:
+  		name = "sequence_end"
+  	case SCALAR_EVENT:
+  		return scalarEvent(event)
+  	case ALIAS_EVENT:
+  		values := eventValues("alias", event, 8)
+  		values = append(values, kwName, string(event.Anchor))
+  		return lang.NewMap(values...)
+  	default:
+  		return nil
+  	}
 
-func scalarEvent(event *Event) any {
-	values := nodeValues("scalar", event, 14)
-	values = append(values, kwValue, string(event.Value))
-	if style := scalarStyle(event.ScalarStyle()); style != "" {
-		values = append(values, kwStyle, style)
-	}
-	return lang.NewMap(values...)
-}
+  	return lang.NewMap(eventValues(name, event, 6)...)
+  }
 
-func scalarStyle(style ScalarStyle) string {
-	switch style {
-	case SINGLE_QUOTED_SCALAR_STYLE:
-		return "single"
-	case DOUBLE_QUOTED_SCALAR_STYLE:
-		return "double"
-	case LITERAL_SCALAR_STYLE:
-		return "literal"
-	case FOLDED_SCALAR_STYLE:
-		return "folded"
-	default:
-		return ""
-	}
-}
-GO
+  func nodeValues(name string, event *Event, capacity int) []any {
+  	values := eventValues(name, event, capacity)
+  	if len(event.Anchor) > 0 {
+  		values = append(values, kwAnchor, string(event.Anchor))
+  	}
+  	if len(event.Tag) > 0 {
+  		values = append(values, kwTag, string(event.Tag))
+  	}
+  	return values
+  }
+
+  func collectionEvent(name string, event *Event, flow bool) any {
+  	values := nodeValues(name, event, 12)
+  	if flow {
+  		values = append(values, kwFlow, true)
+  	}
+  	return lang.NewMap(values...)
+  }
+
+  func scalarEvent(event *Event) any {
+  	values := nodeValues("scalar", event, 14)
+  	values = append(values, kwValue, string(event.Value))
+  	if style := scalarStyle(event.ScalarStyle()); style != "" {
+  		values = append(values, kwStyle, style)
+  	}
+  	return lang.NewMap(values...)
+  }
+
+  func scalarStyle(style ScalarStyle) string {
+  	switch style {
+  	case SINGLE_QUOTED_SCALAR_STYLE:
+  		return "single"
+  	case DOUBLE_QUOTED_SCALAR_STYLE:
+  		return "double"
+  	case LITERAL_SCALAR_STYLE:
+  		return "literal"
+  	case FOLDED_SCALAR_STYLE:
+  		return "folded"
+  	default:
+  		return ""
+  	}
+  }

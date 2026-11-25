@@ -3,7 +3,8 @@
   (:require
    [yamlscript.compiler :as compiler]
    [yamlscript.glojure-runtime :as runtime]
-   [ys.v0.json :as json]))
+   [yamlscript.json :as json]
+   [yamlscript.version :as version]))
 
 ;; The handwritten native main package owns the public exports.
 (def EXPORT {})
@@ -19,6 +20,9 @@
   "Compile and evaluate YAMLScript, returning the established JSON envelope."
   [_thread ys-str]
   (try
+    ;; An alpha build runs only under YS_USE_UNSTABLE_VERSION=<its version>; the
+    ;; message comes back in the error envelope the bindings handle.
+    (version/check-alpha!)
     (initialize!)
     (runtime/set-runtime! "NO-NAME" [] [])
     (json/dump

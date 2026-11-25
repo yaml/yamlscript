@@ -7,9 +7,10 @@
   (:require
    [clojure.data.json :as json]
    [sci.core :as sci]
-   [ys.v0.common]
+   [yamlscript.common]
    [yamlscript.compiler :as compiler]
-   [yamlscript.runtime :as runtime])
+   [yamlscript.runtime :as runtime]
+   [yamlscript.version :as version])
   (:gen-class
    :methods [^:static [loadYsToJson [String] String]]))
 
@@ -22,6 +23,9 @@
   (debug "CLJ libys load - input string:" ys-str)
   (let [resp (sci/binding [sci/out *out*]
                (try
+                 ;; An alpha build runs only under YS_USE_UNSTABLE_VERSION=<its
+                 ;; version>; the message comes back in the error map.
+                 (version/check-alpha!)
                  (->> ys-str
                    compiler/compile
                    runtime/eval-string

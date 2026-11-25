@@ -261,7 +261,8 @@ defn class-name(prefix version):
 
 
 defn check-version(version):
-  when version !~ /^0\.\d+\.\d+$/:
+  # Homebrew gets stable releases of every track, never a prerelease:
+  when version !~ /^\d+\.\d+\.\d+$/:
     die: "Invalid version '$version'"
 
   try:
