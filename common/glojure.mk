@@ -8,9 +8,9 @@ ifneq ($(GLOAT-LOCAL-DIR),)
 GLOAT-DIR ?= $(GLOAT-LOCAL-DIR)
 endif
 
-GLOAT-VERSION := 0.1.93
+GLOAT-VERSION := 0.1.95
 include $(MAKES)/gloat.mk
-GLOJURE-VERSION := 0.7.24
+GLOJURE-VERSION := 0.7.25
 include $(MAKES)/glojure.mk
 GO-VERSION := 1.24.0
 ifdef IS-MACOS
@@ -82,8 +82,8 @@ GLOJURE-STDLIB-DIR := $(GLOJURE-UPSTREAM-DIR)/pkg/stdlib
 # Always prepare the runtime from this YAMLScript checkout. This picks up
 # the version bump performed by make release without needing a published JAR.
 # The runtime module is ys-v$(YS_API_VERSION)-glj; each track pins its own ref.
-YS-V0-GLJ-REF := 62e6ef1df74de2aaaa510a5428a71b5379b8ec90
-YS-V1-GLJ-REF :=
+YS-V0-GLJ-REF := 7436506f9843d245bd7a41aa7848e1dd49083fda
+YS-V1-GLJ-REF := 42c1000b40fde8c72f8043b989874f3aa63c1e59
 YS-GLJ-LOCAL-DIR ?= $(wildcard $(ROOT)/repos/ys-v$(YS_API_VERSION)-glj)
 ifneq ($(YS-GLJ-LOCAL-DIR),)
 YS-GLJ-REPO ?= $(YS-GLJ-LOCAL-DIR)
