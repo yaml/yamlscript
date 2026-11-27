@@ -304,8 +304,7 @@ defn confirm(msg default='y'):
       else: "$msg [y/N]: "
 
   print: prompt-text
-  answer =: read-line():trim
-  # answer =: readline():trim   # change when 0.3.0 is released
+  answer =: readline():trim
 
   if answer.?:
     if answer =~ /^[Yy]/:
@@ -670,8 +669,7 @@ defn o(msg): say("\n$msg")
 
 defn prompt(msg):
   print: "$msg "
-  trim: read-line()
-  # trim: readline()   # change when 0.3.0 is released
+  trim: readline()
 
 defn file-prepend(file text):
   write file:
