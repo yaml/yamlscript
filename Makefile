@@ -926,6 +926,12 @@ delete-tag:
 bump: $(YS)
 	$< $(ROOT)/util/version-bump
 
+# A clean target recurses into each directory once, with the deepest
+# clean level of this run. realclean and distclean set a flag that their
+# clean-% prerequisites inherit, so make distclean does not run clean,
+# realclean and distclean in every directory.
+CLEAN-LEVEL = $(or $(DISTCLEAN-RUN),$(REALCLEAN-RUN),clean)
+
 $(CLEAN):
 clean:: $(CLEAN)
 	$(RM) -r $(MAVEN-REPOSITORY)/yamlscript
@@ -938,28 +944,28 @@ clean:: $(CLEAN)
 	$(RM) .swift-version CLAUDE.md
 	$(RM) NO-NAME release*.log release-changes.txt release-id.txt
 clean-%: %
-	$(MAKE) -C $< clean
+	$(MAKE) -C $< $(CLEAN-LEVEL)
 
 ifdef d
 realclean::
 else
 $(REALCLEAN):
-realclean:: clean $(REALCLEAN)
-	$(MAKE) docker-kill
-	$(MAKE) -C www $@
+realclean:: REALCLEAN-RUN := realclean
+realclean::
+	$(MAKE) -C www $(CLEAN-LEVEL)
 	$(RM) $(DOCKER-FILE)
 realclean-%: %
 	$(MAKE) -C $< realclean
 endif
 
 $(DISTCLEAN):
-distclean:: realclean $(DISTCLEAN)
-	$(MAKE) -C www $@
+distclean:: DISTCLEAN-RUN := distclean
+distclean::
 	$(RM) -r bin/ lib/ website/
+	$(RM) -r .calva/ .clj-kondo/.cache .lsp/
 	$(RM) -r $(ROOT)/.cache/
 distclean-%: %
 	$(MAKE) -C $< distclean
-	$(RM) -r .calva/ .clj-kondo/.cache .lsp/
 
 sysclean:: realclean
 	$(RM) -r $(ROOT)/.cache/
