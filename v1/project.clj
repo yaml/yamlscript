@@ -1,7 +1,7 @@
 ;; This code is licensed under MIT license (See License for details)
 ;; Copyright 2023-2026 Ingy dot Net
 
-(defproject org.yamlscript/ys.v1 "1.0.0-alpha.0"
+(defproject org.yamlscript/ys.v1 "1.0.0-alpha.1"
   :description
   "The YS (YAMLScript) v1 standard library for Clojure runtimes.
   Code compiled with `ys -T bb|clj|jolt|glj` runs on babashka, JVM

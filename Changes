@@ -1,3 +1,11 @@
+- version: 1.0.0-alpha.1
+  date:    Fri Dec  4 02:53:31 PM EST 2026
+  changes:
+
+  - core: Set up the YS v1 track beside v0
+  - make: Pin the released Gloat and glj runtimes
+  - release: Read prompt answers with readline
+  - release: Test the changelog file with fs/exists?
 - version: 0.3.7
   date:    Sun Nov  1 09:22:28 PM EST 2026
   changes:

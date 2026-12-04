@@ -36,7 +36,7 @@
 ;; The layers some runtimes cannot load (fs, taptest):
 (base/require-optional manifest/config)
 
-(def VERSION "1.0.0-alpha.0")
+(def VERSION "1.0.0-alpha.1")
 
 (defn init
   "Set up the calling namespace to run YS v1 compiled code."
