@@ -1074,6 +1074,12 @@ Options when a chain gets long:
   A split before `:call` only works when more chain follows it directly
   (`:a:b` or `:a.b()`), and needs a ys release newer than 0.3.7.
   A lone `:a` on a continuation line is a keyword, so write `.a()`
+- A colon call can take arguments: `x:f(a)` is exactly `(f x a)`.
+  Unlike `x.take(5)`, which compiles to `(+take x 5)` and accepts either
+  argument order, `x:take(5)` is the plain `(take x 5)`.
+  Use it only when the left side really is the first argument.
+  `x:f()` with empty parens is an error, and so is a `_` argument.
+  This needs a ys release newer than 0.3.7
 - A YAML plain scalar can be folded onto multiple lines at any
   whitespace — the value is still a single expression. For readability,
   put a binary operator like `||` or `&&` at the end of the first line

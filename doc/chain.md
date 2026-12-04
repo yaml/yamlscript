@@ -58,6 +58,24 @@ x:foo               # -> (foo x)
 x.abc:foo:bar       # -> (bar (foo (get+ x 'abc)))
 ```
 
+A colon call can also take arguments in parentheses.
+The left side is always passed as the first argument, to the function
+exactly as it was named.
+The `.` call form can instead pick a variant of the function that moves the
+left side to where it usually belongs:
+
+```yaml
+x.take(5)           # -> (+take x 5)  works for either argument order
+x:take(5)           # -> (take x 5)
+5:take(x)           # -> (take 5 x)
+x:foo(1 2):bar      # -> (bar (foo x 1 2))
+```
+
+Use `:` with arguments when you know the argument order and want the plain
+function call.
+Empty parentheses are an error: write `x:foo` or `x.foo()`.
+The `_` placeholder is also an error in a colon call: write `x.foo(1 _)`.
+
 The `:` has the same precedence as `.`, so a chain binds tighter than any
 other operator: `a:b + c.d():e` is `(a:b) + (c.d():e)`.
 

@@ -159,6 +159,13 @@
   [token]
   (re-matches re/dsym (str token)))
 
+(defn is-colon-paren?
+  "Return true when token is a colon call marked as taking paren arguments."
+  [token]
+  (let [token (str token)]
+    (and (str/starts-with? token ":")
+      (re-matches re/psym (subs token 1)))))
+
 (defn is-symbol-paren?
   "Return true when token is a symbol immediately followed by an open paren."
   [token]
@@ -286,10 +293,26 @@
     []
     tokens))
 
+(defn- colon-paren-pieces
+  "Return the dot-call pieces of a colon-calls token whose last call takes
+  the paren arguments that follow it, or nil when the token doesn't end in a
+  call. The last piece is marked with a leading colon, like ':b('."
+  [token]
+  (let [pieces (split-colon-calls token)
+        size (count pieces)]
+    (when (and (>= size 3)
+            (= ")" (peek pieces))
+            (str/ends-with? (nth pieces (- size 2)) "("))
+      (conj (subvec pieces 0 (- size 2))
+        (str ":" (nth pieces (- size 2)))))))
+
 (defn- join-colon-chains
   "Rewrite keyword tokens that continue a chain into dot-call tokens. In
   'a:b :c:d' and 'a:b :c.d' the ':c' is a colon call on 'a:b', because it is
-  glued to more of a chain. A lone ':c' stays a keyword."
+  glued to more of a chain. A lone ':c' stays a keyword.
+
+  Also join a colon call to a paren glued after it. In 'a:b(c)' the call
+  becomes the marked token ':b(' and takes the arguments in the parens."
   [raw]
   (let [raw (vec raw)
         size (count raw)
@@ -308,10 +331,22 @@
     (loop [index 0, in-chain false, acc []]
       (if (>= index size)
         acc
-        (let [token (nth raw index)]
-          (if (and (is-keyword? token) (or in-chain (chains? index)))
-            (recur (inc index) true
-              (conj acc "." (str (subs token 1) "(") ")"))
+        (let [token (nth raw index)
+              paren? (= "(" (nth raw (inc index) ""))
+              pieces (when (and paren? (is-colon-calls? token))
+                       (colon-paren-pieces token))]
+          (cond
+            (and (is-keyword? token) (or in-chain (chains? index)))
+            (if paren?
+              (recur (+ index 2) false
+                (conj acc "." (str token "(")))
+              (recur (inc index) true
+                (conj acc "." (str (subs token 1) "(") ")")))
+            ,
+            pieces
+            (recur (+ index 2) false (into acc pieces))
+            ,
+            :else
             (recur (inc index) false (conj acc token))))))))
 
 (defn lex-tokens
@@ -361,7 +396,7 @@
       (debug/WWW tokens)
       tokens)))
 
-(declare read-form yes-expr)
+(declare read-form yes-expr read-colon-call)
 
 (defn- conj-seq
   "Append one grouped sequence part to an accumulated form."
@@ -778,18 +813,38 @@
   [tokens]
   (let [token (first tokens)
         [token tokens sym]
-        (if (is-symbol-paren? token)
+        (cond
+          (is-colon-paren? token)
+          (let [sym (subs token 1 (-> token count dec))
+                sym (str/replace sym #"::" ".")]
+            ["(:" (cons "(" (rest tokens)) (Sym sym)])
+          ,
+          (is-symbol-paren? token)
           (let [sym (subs token 0 (-> token count dec))
                 sym (str/replace sym #"::" ".")]
             ["(" (cons "(" (rest tokens)) (Sym sym)])
+          ,
+          :else
           [token tokens nil])]
     (case token
+      "(:" (read-colon-call tokens sym)
       "\\(" (read-anon-fn tokens)
       "(" (read-list tokens Lst ")" sym)
       "[" (read-list tokens Vec "]" nil)
       "{" (read-list tokens ast/MapNode "}" nil)
       "\\{" (read-list tokens ast/SetNode "}" nil)
       ,   (read-scalar tokens))))
+
+(defn- read-colon-call
+  "Read a colon call with paren arguments, like the ':b(c)' in 'a:b(c)'.
+  The call is marked so that the left side of the chain is always passed as
+  the first argument, to the function exactly as it was named."
+  [tokens sym]
+  (let [[node tokens] (read-list tokens Lst ")" sym)]
+    (when (= 1 (count (:Lst node)))
+      (util/die "Colon call ':" (:Sym sym) "()' needs arguments, use ':"
+        (:Sym sym) "' or '." (:Sym sym) "()'"))
+    [(assoc node :colon true) tokens]))
 
 (defn read-forms
   "Read forms tokens into AST form."

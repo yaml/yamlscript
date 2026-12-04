@@ -41,10 +41,14 @@
   [ctx node]
   (let [[func & args] (:Lst node)
         topics (filter #{topic} args)
+        _ (when (and (:colon node) (seq topics))
+            (util/die "Can't use '_' in colon call ':" (:Sym func)
+              "(...)', use '." (:Sym func) "(...)'"))
         [func ctx args]
         (case (count topics)
           0 (let [+func (if-lets
-                          [sym (get-in func [:Sym])
+                          [_ (not (:colon node))
+                           sym (get-in func [:Sym])
                            _ (> (count args) 0)
                            _ (plus-fn? sym)
                            sym (symbol (str "+" sym))]

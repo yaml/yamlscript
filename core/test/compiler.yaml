@@ -2045,6 +2045,46 @@
     (z b + :x :y)
 
 
+- name: Colon call with paren arguments
+  yamlscript: |
+    !ys-0
+    a =: (1 .. 10).take(5)
+    b =: (1 .. 10):take(5)
+    c =: 5:take(1 .. 10)
+    d =: e.f:g(1 2):h
+    i =: j:k:l(1).m
+    n =: o + p:q(1 + 2) * 2
+    r =: s:t(u:v(1))
+    w: x:y
+      :z:aa(1 2)
+      :bb:cc
+  clojure: |
+    (def a (+take (rng 1 10) 5))
+    (def b (take (rng 1 10) 5))
+    (def c (take 5 (rng 1 10)))
+    (def d (h (g (get+ e 'f) 1 2)))
+    (def i (get+ (l (k j) 1) 'm))
+    (def n (add+ o (mul+ (q p (add+ 1 2)) 2)))
+    (def r (t s (v u 1)))
+    (w (cc (bb (aa (z (y x)) 1 2))))
+
+
+- name: Error on colon call with empty parens
+  yamlscript: |
+    !ys-0
+    =>: a:b()
+  error: |
+    ~~ Colon call ':b()' needs arguments, use ':b' or '.b()'
+
+
+- name: Error on underscore in a colon call
+  yamlscript: |
+    !ys-0
+    =>: a:b(_ c)
+  error: |
+    ~~ Can't use '_' in colon call ':b(...)', use '.b(...)'
+
+
 - name: Bare mode tags
   yamlscript: |
     - !!map
