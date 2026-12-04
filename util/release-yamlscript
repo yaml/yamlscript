@@ -3,8 +3,7 @@
 use:
   ys::str: :as str
   ys::yaml: :as yaml
-# use: str yaml   # change when 0.3.0 is released
-# use fs: :all   # change when 0.3.0 is released
+  ys::fs: :as fs
 
 # ys::ipc was added in 0.3.0. Older bootstrap binaries already refer
 # these functions from the standard namespace.
@@ -360,8 +359,7 @@ defn do-changelog(old new):
   o: "Updating 'Changes' file"
 
   when-not dryrun:
-    when-not fs-e(changes-file):
-    # when-not e(changes-file):   # change when 0.3.0 is released
+    when-not fs/exists?(changes-file):
       changes =: make-changes-entry(ctx)
       write changes-file: changes
 
