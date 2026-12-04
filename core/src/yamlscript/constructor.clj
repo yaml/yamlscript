@@ -12,7 +12,8 @@
    [yamlscript.common]
    [yamlscript.util :as util]
    [yamlscript.engine :as engine]
-   [yamlscript.lex :as re])
+   [yamlscript.lex :as re]
+   [yamlscript.ysreader :as ysreader])
   (:refer-clojure :exclude [Map]))
 
 (declare
@@ -111,17 +112,20 @@
           (re-matches re/osym operator)))))
 
 (defn yes-pair
-  "Return normalized operands for a yes-expression operator pair."
+  "Return normalized operands for a yes-expression operator pair. The forms
+  before the final operator are their own infix expression."
   [key]
-  (when (vector? key)
-    (case (count key)
-      2 (let [[a b] key]
-          (when (operator-node? b)
-            [a b]))
-      4 (let [[a b c d] key]
-          (when (and (operator-node? b) (operator-node? d))
-            [(Lst [(or (ast/operators b) b) a c]) d]))
-      nil)))
+  (when (and (vector? key)
+          (even? (count key))
+          (operator-node? (peek key)))
+    (let [lhs (pop key)
+          operator (peek key)]
+      (cond
+        (= 1 (count lhs))
+        [(first lhs) operator]
+        ,
+        (ysreader/infix-expr? lhs)
+        [(Lst (vec (ysreader/yes-expr lhs))) operator]))))
 
 (defn validate-operator-pair
   "Require exactly one scalar RHS form for an operator pair."

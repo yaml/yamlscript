@@ -401,31 +401,168 @@
             (conj-seq acc grp a))))
       forms)))
 
+(def ^:private operator-levels
+  "Infix operator precedence levels, from tightest to loosest binding. The dot
+  operator binds tighter than all of these and is grouped by group-dots."
+  [["**"]
+   ["=~" "!~" "=~~" "!~~"]
+   ["*" "/" "//" "%" "%%"]
+   ["+" "-"]
+   [".." "..."]
+   ["<" ">" "<=" ">=" "=" "==" "!="]
+   ["&&" "&&&"]
+   ["||" "|||"]])
+
+(def ^:private operator-level
+  "Map of operator name to its precedence level number."
+  (into {}
+    (for [[level ops] (map-indexed vector operator-levels)
+          op ops]
+      [op level])))
+
+(def ^:private range-level (operator-level ".."))
+
+(def ^:private chain-operators
+  "Operators where a run of the same operator is a single variadic call."
+  #{"+" "-" "*" "/" "||" "|||" "&&" "&&&" "**" "=" "==" ">" ">=" "<" "<="})
+
+(defn- operator-name
+  "Return the name of a symbol form, or nil for any other form."
+  [form]
+  (when (map? form)
+    (some-> form :Sym str)))
+
+(defn infix-expr?
+  "True when forms are operands separated by infix operators that have a
+  precedence level."
+  [expr]
+  (let [num (count expr)]
+    (and (odd? num)
+      (>= num 3)
+      (every? true?
+        (map-indexed
+          (fn [i form]
+            (= (odd? i)
+              (boolean (operator-level (operator-name form)))))
+          expr)))))
+
+(defn- infix-call
+  "Map the operator of an infix call to its function."
+  [[op & args]]
+  (vec (cons (or (ast/operators op) op) args)))
+
+(def ^:private comparison-level (operator-level "<"))
+
+(def ^:private equality-operators
+  "Comparison operators that can't be mixed with the relational ones."
+  #{"=" "==" "!="})
+
+(defn- simple-form?
+  "True for a form that is safe to evaluate more than once."
+  [form]
+  (and (map? form)
+    (boolean
+      (some #(contains? form %1)
+        [:Sym :QSym :Int :Num :Flt :Str :Key :Chr :Bln :Nil]))))
+
+(defn- comparison-chain
+  "Build a comparison chain from relational or equality operators, so that
+  'a < b <= c' means 'a < b and b <= c'. A run of the same chain operator is
+  one variadic call. When an operand shared by two calls is not a simple form,
+  the operands are bound first so that each one is evaluated only once."
+  [ops operands]
+  (let [ops (vec ops)
+        operands (vec operands)
+        bind? (some #(and (or (not= (ops (dec %1)) (ops %1))
+                            (not (chain-operators (operator-name (ops %1)))))
+                       (not (simple-form? (operands %1))))
+                (range 1 (count ops)))
+        args (if bind?
+               (mapv #(if (simple-form? %1) %1 (Sym (gensym "operand__")))
+                 operands)
+               operands)
+        calls (reduce
+                (fn [calls [i op]]
+                  (if (and (= op (first (peek calls)))
+                        (chain-operators (operator-name op)))
+                    (conj (pop calls) (conj (peek calls) (args (inc i))))
+                    (conj calls [op (args i) (args (inc i))])))
+                []
+                (map-indexed vector ops))
+        chain (vec (cons (Sym 'and) (map #(Lst (infix-call %1)) calls)))]
+    (if bind?
+      [(Sym 'let)
+       (Vec (vec (mapcat #(when (not= %1 %2) [%1 %2]) args operands)))
+       (Lst chain)]
+      chain)))
+
+(defn- group-infix
+  "Group an infix expression into nested calls by operator precedence. Splits
+  on the loosest operators and recurses into the operands between them. A run
+  of the same chain operator becomes one variadic call. Relational and equality
+  operators become a comparison chain when they are mixed or not variadic,
+  but relational operators can't be mixed with equality operators. Otherwise
+  operators of the same level group left to right."
+  [expr]
+  (let [level (->> expr
+                (keep #(operator-level (operator-name %1)))
+                (apply max))
+        parts (partition-by
+                #(= level (operator-level (operator-name %1)))
+                expr)
+        operands (map #(if (= 1 (count %1))
+                         (first %1)
+                         (Lst (group-infix %1)))
+                   (take-nth 2 parts))
+        ops (map first (take-nth 2 (rest parts)))]
+    (when (and (= level range-level) (> (count ops) 1))
+      (util/die "Range operator '" (:Sym (first ops))
+        "' can't be chained, use parentheses"))
+    (when (and (= level comparison-level)
+            (apply not=
+              (map #(boolean (equality-operators (operator-name %1))) ops)))
+      (util/die
+        "Can't mix relational and equality operators, use parentheses"))
+    (if (and (= level comparison-level)
+          (> (count ops) 1)
+          (or (apply not= ops)
+            (not (chain-operators (operator-name (first ops))))))
+      (comparison-chain ops operands)
+      (infix-call
+        (reduce
+          (fn [call [op operand]]
+            (if (and (= op (first call))
+                  (chain-operators (operator-name op)))
+              (conj call operand)
+              [op (Lst (infix-call call)) operand]))
+          [(first ops) (first operands) (second operands)]
+          (map vector (rest ops) (drop 2 operands)))))))
+
 (defn yes-expr
   "Build an infix yes-expression list from expression forms."
   [expr]
   (fix-dot-chain
-    (if (= (count expr) 3)
+    (cond
+      (= (count expr) 3)
       (let [[a op b] expr]
         (if (is-operator? (:Sym op))
           (let [op (or (ast/operators op) op)] [op a b])
           expr))
-      (if (and (> (count expr) 3)
-            (some #(->> expr
-                     (partition 2)
-                     (map second)
-                     (apply = %1))
-              (map Sym
-                ["+" "-" "*" "/" "||" "|||" "&&" "&&&"
-                 "." "**" "=" "==" ">" ">=" "<" "<="])))
-        (let [op (second expr)
-              op (or (ast/operators op) op)]
-          (->> expr
-            (cons nil)
-            (partition 2)
-            (map second)
-            (cons op)))
-        expr))))
+      ,
+      (and (> (count expr) 3)
+        (->> expr
+          (partition 2)
+          (map second)
+          (apply = sep)))
+      (->> expr
+        (cons nil)
+        (partition 2)
+        (map second)
+        (cons (ast/operators sep)))
+      ,
+      (infix-expr? expr) (group-infix expr)
+      ,
+      :else expr)))
 
 (defn anon-fn-arg-list
   "Infer an anonymous function argument vector from body usage."

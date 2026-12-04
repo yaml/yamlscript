@@ -7,6 +7,9 @@ YS has a number of operators that you can use in your code.
 
 Review [YeS Expressions](yes.md) to see how YS supports infix operator
 expressions, whereas Clojure requires the operator to precede the operands.
+It also describes the
+[operator precedence](yes.md#operator-precedence) used when an expression mixes
+different operators.
 
 When YS operators are used with infix notation, they often become
 polymorphic and do things according to the types of the operands.

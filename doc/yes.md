@@ -33,7 +33,7 @@ var1 = sqrt(3 * 4 + 5)
 In YS, we could write:
 
 ```yaml
-var1 =: sqrt((3 * 4) + 5)
+var1 =: sqrt(3 * 4 + 5)
 ```
 
 There are 3 notable transformations happening here:
@@ -44,8 +44,8 @@ There are 3 notable transformations happening here:
   Note that no whitespace can come between the `a` and the `(`.
 * Prefix operations can be written infix.
   e.g. `(a + b)` translates to `(+ a b)`.
-  Triplets with an operator (punctuation) symbol in the middle get this
-  treatment.
+  Forms separated by operator (punctuation) symbols get this treatment, and
+  different operators are grouped by precedence.
 * Variable assignment (aka symbol binding) can be written using ` =: ` YAML
   mapping pairs.
   e.g. `a =: b + c` translates to `(def a (+ b c))`.
@@ -107,19 +107,87 @@ YeS expressions allow you to do these things:
 ```yaml
 =>: a + b        # (+ a b)
 =>: a + b + c    # (+ a b c)
-=>: a + b > c    # ERROR - no operator mixing; no implicit precedence in YS
-=>: (a + c) > c  # (> (+ a b) c) - Fine with parens
+=>: a + b > c    # (> (+ a b) c)
+=>: a + b * c    # (+ a (* b c))
+=>: (a + b) * c  # (* (+ a b) c) - Parens override precedence
 ```
 
 Note that we didn't need any parentheses around `a + b`.
-When a YAML plain scalar with an operator triplet (or multiple forms separated
-by the same operator) the parentheses are implied and thus optional.
+When a YAML plain scalar is a set of forms separated by operators, the
+parentheses are implied and thus optional.
 The parentheses are implied in a few other contexts as well like:
 
 ```yaml
 if a > b: c d
 # Equivalent to:
 if (a > b): c d
+```
+
+
+### Operator Precedence
+
+When an expression mixes different operators, they are grouped by precedence.
+This table lists the operators from tightest binding to loosest:
+
+| Operators | Kind | Grouping |
+|---|---|---|
+| `.` | Dot chain | Tightest |
+| `**` | Power | Right associative |
+| `=~` `!~` | Regex | Left to right |
+| `*` `/` `//` `%` `%%` | Multiplicative | Left to right |
+| `+` `-` | Additive | Left to right |
+| `..` `...` | Range | Can't be chained |
+| `<` `>` `<=` `>=` `==` `!=` | Comparison | Comparison chain |
+| `&&` `&&&` | Logical and | Left to right |
+| `\|\|` `\|\|\|` | Logical or | Left to right |
+
+```yaml
+=>: a + b * c         # (+ a (* b c))
+=>: a * b ** c        # (* a (** b c))
+=>: a + b =~ /x/      # (+ a (=~ b /x/))
+=>: 1 .. n - 1        # (.. 1 (- n 1))
+=>: a < b && c == d   # (&& (< a b) (== c d))
+=>: a || b && c       # (|| a (&& b c))
+```
+
+A run of the same operator is still a single call with multiple arguments,
+even inside a bigger expression.
+Different operators with the same precedence are grouped left to right:
+
+```yaml
+=>: a + b * c * d     # (+ a (* b c d))
+=>: a + b + c - d     # (- (+ a b c) d)
+=>: a - b + c         # (+ (- a b) c)
+```
+
+Comparison operators are the exception.
+Mixing the relational operators (`<` `>` `<=` `>=`) makes a comparison chain,
+just like repeating one of them does.
+So does mixing the equality operators (`==` `!=`):
+
+```yaml
+=>: a < b < c         # (< a b c)
+=>: a < b <= c        # (&& (< a b) (<= b c))
+=>: a == b != c       # (&& (== a b) (!= b c))
+```
+
+Relational operators can't be mixed with equality operators unless you use
+parentheses.
+An expression like `a < b == c` is an error, because it would compare a
+boolean to `c`:
+
+```yaml
+=>: (a < b) == (c < d)  # (== (< a b) (< c d))
+```
+
+Parentheses can always be used to override the precedence or to make the
+grouping obvious.
+
+When a mapping pair key ends with an operator, the key is its own expression
+and the final operator is applied last:
+
+```yaml
+a + b *: c            # (* (+ a b) c)
 ```
 
 
@@ -137,8 +205,9 @@ It is also avoided when using the block mapping pair form:
 apply +: numbers
 ```
 
-Also note that the operator switching only applies to triplet forms, so
-expressions like `(a +)` and `(a + b c)` are never affected.
+Also note that the operator switching only applies when every second form is
+an operator, so expressions like `(a +)`, `(a + b c)` and `(reduce + 0 nums)`
+are never affected.
 
 
 ## Assignment (Symbol Binding) Expressions

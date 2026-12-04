@@ -1107,13 +1107,29 @@ pairs =: words:frequencies.sort-by(val):reverse
   `%` `%%` `**` etc. Omitting whitespace may sometimes work but is not idiomatic
   and may break in future versions. Exception: `.` (dot chain) does not
   need whitespace.
-- Do NOT mix different operators without parentheses:
-  - `a * b * c` — OK (same operator)
-  - `a * b + c` — NOT OK
-  - `(a * b) + c` — OK
+- Different operators can be mixed without parentheses and are grouped
+  by precedence (requires a ys release newer than 0.3.7; with older
+  releases, parenthesize every mix of different operators).
+  From tightest to loosest:
+  `.`, then `**`, then `=~` `!~`, then `*` `/` `//` `%` `%%`, then
+  `+` `-`, then `..` `...`, then `<` `>` `<=` `>=` `==` `!=`,
+  then `&&` `&&&`, then `||` `|||`.
+  - `a * b + c` is `(a * b) + c`
+  - `a + b * c * d` is `a + (b * c * d)`
+  - `a + 1 > b && c` is `((a + 1) > b) && c`
+  - `1 .. n - 1` is `1 .. (n - 1)`
+  - Different operators of the same precedence group left to right:
+    `a - b + c` is `(a - b) + c`
+  - Range operators can't be chained: `a .. b .. c` is an error
+  - Mixed relational operators are a comparison chain:
+    `a < b <= c` means `a < b AND b <= c`.
+    Same for mixed equality operators and a repeated `!=`:
+    `a == b != c` means `a == b AND b != c`
+  - Relational and equality operators can't be mixed without
+    parentheses: `a < b == c` is an error, write `(a < b) == c`
 - A chain of the same comparison operator means variadic — not
   nested: `a >= b >= c` is `(>= a b c)`, meaning `a ≥ b AND b ≥ c`,
-  not `(a >= b) >= c`. Same for `==`, `<`, `<=`, `>`, `!=`.
+  not `(a >= b) >= c`. Same for `==`, `<`, `<=`, `>`.
 - **Do not parenthesize a binary expression that stands alone as
   one side of a key/value pair.** The pair itself delimits the
   expression, so wrapping parens are pure noise:
@@ -1123,8 +1139,8 @@ pairs =: words:frequencies.sort-by(val):reverse
 
   This applies to both sides of the pair. Parens are still needed
   when the expression is *not* standalone — e.g. when it feeds a
-  chain like `(d < 10).if(...)` or groups mixed operators like
-  `(dir == 'w') && (row > 0):`.
+  chain like `(d < 10).if(...)` or overrides operator precedence
+  like `(a + b) * c:`.
 
   The same rule applies to the *test* position of every conditional
   / loop control form: `if`, `if-not`, `when`, `when-not`, `while`.

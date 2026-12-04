@@ -49,6 +49,51 @@ test::
 - code: sqrt(25)
   want: 5.0
 
+- note: Operator precedence tests
+
+- code: 2 + 3 * 4
+  want: 14
+- code: 2 * 3 + 4
+  want: 10
+- code: 2 + 3 * 4 * 5 - 6
+  want: 56
+- code: 20 - 6 / 2 + 1
+  want: 18
+- code: 2 * 3 ** 2
+  want: 18
+- code: 2 ** 3 ** 2
+  want: 512
+- code: 17 % 5 + 7 // 2
+  want: 5
+- code: (2 + 3) * 4
+  want: 20
+- code: 1 + 2 == 3
+- code: 1 + 2 < 2 * 2
+- code: (1 < 2) == (2 < 3)
+- code: 1 < 2 <= 3
+- code: 3 > 2 >= 2 < 5
+- code: 1 < 1 + 1 <= 2
+- code: 1 < inc(1) <= 2
+- code: (1 < 3 <= 2) == false
+- code: (1 < 2 <= 2 > 3) == false
+- code: 1 == 1 != 2
+- code: 1 != 2 != 1
+- code: (1 != 2 != 2) == false
+- code: (1 == 1 != 1) == false
+- code: 1 + 1 == 2 != 3
+- code: 1 != inc(1) == 2
+- code: 1 < 2 != 3
+  what: error
+  want: "Can't mix relational and equality operators, use parentheses"
+- code: 1 + 2 == 3 && 4 > 3
+- code: 1 > 2 || 2 > 1 && 3 > 2
+- code: +'foo' + 'bar' =~ /b.r/
+  want: foobar
+- code: 1 .. 2 + 2
+  want:: 1 .. 4
+- code: 1 + 1 .. 2 * 2
+  want:: 2 .. 4
+
 - note: add+ tests
 
 - code: 2 + \\A

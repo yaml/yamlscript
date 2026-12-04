@@ -264,6 +264,206 @@
     (add+ a b c)
 
 
+- name: Precedence of multiplicative over additive operators
+  yamlscript: |
+    !ys-0
+    a =: b + c * d
+    e =: f * g - h
+    i =: j // k + l % m - n %% o
+  clojure: |
+    (def a (add+ b (mul+ c d)))
+    (def e (sub+ (mul+ f g) h))
+    (def i (sub+ (add+ (quot j k) (rem l m)) (mod n o)))
+
+
+- name: Precedence of power over multiplicative operators
+  yamlscript: |
+    !ys-0
+    a =: b * c ** d
+    e =: f ** g ** h / i
+  clojure: |
+    (def a (mul+ b (pow c d)))
+    (def e (div+ (pow f g h) i))
+
+
+- name: Precedence of regex operators over arithmetic operators
+  yamlscript: |
+    !ys-0
+    a =: b + c =~ /x/
+    d =: e =~ /x/ && f !~ /y/
+  clojure: |
+    (def a (add+ b (=-- c #"x")))
+    (def d (and (=-- e #"x") (!-- f #"y")))
+
+
+- name: Precedence of range operators
+  yamlscript: |
+    !ys-0
+    a =: 1 .. n - 1
+    b =: c .. d || e
+    f =: g + 1 ... h * 2
+  clojure: |
+    (def a (rng 1 (sub+ n 1)))
+    (def b (or (rng c d) e))
+    (def f (range (add+ g 1) (mul+ h 2)))
+
+
+- name: Error on chained range operators
+  yamlscript: |
+    !ys-0
+    =>: a .. b .. c
+  error: |
+    ~~ Range operator '..' can't be chained, use parentheses
+
+
+- name: Relational and equality operators with parens
+  yamlscript: |
+    !ys-0
+    a =: b + 1 > c
+    d =: (e < f) == (g < h)
+    i =: j != (k >= l)
+    m =: n < o && p == q
+  clojure: |
+    (def a (gt (add+ b 1) c))
+    (def d (= (lt e f) (lt g h)))
+    (def i (not= j (ge k l)))
+    (def m (and (lt n o) (= p q)))
+
+
+- name: Error on mixed relational and equality operators
+  yamlscript: |
+    !ys-0
+    =>: a < b == c
+  error: |
+    ~~ Can't mix relational and equality operators, use parentheses
+
+
+- name: Precedence of logical operators
+  yamlscript: |
+    !ys-0
+    a =: b || c && d
+    e =: f == g && h != i
+    j =: k &&& l ||| m
+  clojure: |
+    (def a (or b (and c d)))
+    (def e (and (= f g) (not= h i)))
+    (def j (or? (and? k l) m))
+
+
+- name: Same precedence operators group left to right
+  yamlscript: |
+    !ys-0
+    a =: b + c + d - e
+    f =: g - h + i + j
+    k =: l * m / n * o
+    p =: q =~ r !~ s
+    t =: u % v % w
+  clojure: |
+    (def a (sub+ (add+ b c d) e))
+    (def f (add+ (sub+ g h) i j))
+    (def k (mul+ (div+ (mul+ l m) n) o))
+    (def p (!-- (=-- q r) s))
+    (def t (rem (rem u v) w))
+
+
+- name: Mixed relational operators are a comparison chain
+  yamlscript: |
+    !ys-0
+    a =: b < c <= d
+    e =: f < g < h <= i > j
+    k =: 1 < 2.5 <= 'x' >= :y
+    l =: m + 1 >= n > o * 2
+    p =: q < r <= s && t == u
+  clojure: |
+    (def a (and (lt b c) (le c d)))
+    (def e (and (lt f g h) (le h i) (gt i j)))
+    (def k (and (lt 1 2.5) (le 2.5 "x") (ge "x" :y)))
+    (def l (and (ge (add+ m 1) n) (gt n (mul+ o 2))))
+    (def p (and (and (lt q r) (le r s)) (= t u)))
+
+
+- name: Mixed equality operators are a comparison chain
+  yamlscript: |
+    !ys-0
+    a =: b == c != d
+    e =: f != g != h
+    i =: j == k == l != m
+    n =: o + p == q != r
+  clojure: |
+    (def a (and (= b c) (not= c d)))
+    (def e (and (not= f g) (not= g h)))
+    (def i (and (= j k l) (not= l m)))
+    (def n (and (= (add+ o p) q) (not= q r)))
+
+
+- name: Same operator runs collect inside mixed expressions
+  yamlscript: |
+    !ys-0
+    a =: b + c * d * e
+    f =: g * h * i + j + k
+    l =: m + n * o + p
+    q =: r && s && t || u
+    v =: w < x < y && z
+  clojure: |
+    (def a (add+ b (mul+ c d e)))
+    (def f (add+ (mul+ g h i) j k))
+    (def l (add+ m (mul+ n o) p))
+    (def q (or (and r s t) u))
+    (def v (and (lt w x y) z))
+
+
+- name: Precedence with parens, dot chains and calls
+  yamlscript: |
+    !ys-0
+    a =: (b + c) * d - e
+    f =: g.h + i.j * k.l(1)
+    m =: n(o + p * q)
+    r =: \(_ + 1 * 2)
+    s =: -1 + 2 * -3
+  clojure: |
+    (def a (sub+ (mul+ (add+ b c) d) e))
+    (def f (add+ (get+ g 'h) (mul+ (get+ i 'j) (l k 1))))
+    (def m (n (add+ o (mul+ p q))))
+    (def r (fn [& [_1]] (add+ _1 (mul+ 1 2))))
+    (def s (add+ -1 (mul+ 2 -3)))
+
+
+- name: Precedence in conditions and call pairs
+  yamlscript: |
+    !ys-0
+    if a + b > c: d
+    when a || b && c: d
+    say: a + b * c
+  clojure: |
+    (if (gt (add+ a b) c) d)
+    (when (or a (and b c)) d)
+    (say (add+ a (mul+ b c)))
+
+
+- name: Operator pair key is its own expression
+  yamlscript: |
+    !ys-0
+    a +: b
+    a + b *: c
+    a + b * c -: d
+    a + b * c - d /: e
+  clojure: |
+    (add+ a b)
+    (mul+ (add+ a b) c)
+    (sub+ (add+ a (mul+ b c)) d)
+    (div+ (sub+ (add+ a (mul+ b c)) d) e)
+
+
+- name: Operators as arguments are not infix
+  yamlscript: |
+    !ys-0
+    say: reduce + 0 nums
+    say: map + a b c
+  clojure: |
+    (say reduce + 0 nums)
+    (say map + a b c)
+
+
 - name: The => operator inside parens
   yamlscript: |
     !ys-0
