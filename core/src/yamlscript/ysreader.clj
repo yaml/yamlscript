@@ -14,6 +14,7 @@
    [yamlscript.common]
    [yamlscript.engine :as engine]
    [yamlscript.lex :as re]
+   [yamlscript.lexer :as lexer]
    [yamlscript.references :as references]
    [yamlscript.debug :as debug]
    [yamlscript.util :as util])
@@ -126,7 +127,7 @@
 (defn is-string?
   "Return true when token is a double-quoted string literal."
   [token]
-  (re-matches re/dstr (str token)))
+  (lexer/dq-string? (str token)))
 
 (defn is-single?
   "Return true when token is a single-quoted string literal."
@@ -170,61 +171,6 @@
   "Return true when token is a symbol immediately followed by an open paren."
   [token]
   (re-matches re/psym (str token)))
-
-(def re-tokenize
-  (re/re
-    #"(?x)
-    (?:
-      $ccom |                 # Clojure comment
-      $icom |                 # Inline comment
-      \*(?:\([^)]*\)|[^\s,\]\}\)(])+ | # Expression reference
-                              # Symbols and operators
-      $ksym |                   # Colon chain calls
-      $quot |                   # Quote token
-      $keyw |                   # Keyword token
-      $psym |                   # Symbol followed by paren
-      $fsym |                   # Fully qualified symbol
-      $nspc |                   # Namespace symbol
-      $mnum |                   # Maybe a numeric literal token
-      $char |                   # Character token
-      $regx |                   # Regex token
-      $xsym |                   # Special operators (=~ etc)
-      $dsym |                   # Symbol with default
-      $vsym |                   # Variable lookup symbol
-      $ssym |                   # Special symbols
-      $asym |                   # Alias symbol
-      $splt |                   # Splat symbol
-      $csym |                   # Clojure symbol
-      $narg |                   # Numbered argument token
-      $dotn |                   # Dot operator followed by number
-      $dots |                   # Dot operator word with _ allowed
-      $spec |                   # Special token
-      $dotx |                   # Special dot operators  # 22
-      $osym |                   # Operator symbol token
-      $anon |                   # Anonymous fn start token
-      $sett |                   # Set start token
-      $dstr |                 # Double quoted string token
-      $sstr |                 # Single quoted string token
-                              # Other tokens
-      [\)\]\}]\* |             # Collection or call splat ending
-      .                         # Single character tokens
-    )"))
-
-(comment
-  (re-seq re-tokenize "5.1.1.:x")
-  (re-matches re/mnum "5.1.1.:x")
-  (def regexes
-    [re/ccom re/icom re/ksym re/quot re/spec re/char re/keyw re/psym re/fsym
-     re/nspc re/mnum re/regx re/xsym re/dsym re/vsym re/ssym re/asym re/splt
-     re/csym re/narg re/dotn re/dots re/dotx re/osym re/anon re/sett re/dstr
-     re/sstr])
-  (map-indexed
-    (fn [i v] (prn [i v])
-      (let [rgx (re-pattern (str "^" v))
-            result (re-find rgx "5.inc()")]
-        (when result (prn result) (util/die 123))))
-    regexes)
-  )
 
 (defn split-colon-calls
   "Expand a colon-call token into dot-call token pieces."
@@ -352,7 +298,7 @@
 (defn lex-tokens
   "Lex tokens into YAMLScript tokens."
   [expr]
-  (let [raw (vec (re-seq re-tokenize expr))
+  (let [raw (lexer/tokenize expr)
         _ (doseq [[index token] (map-indexed vector raw)]
             (let [previous (last (remove str/blank? (take index raw)))
                   following (nth raw (inc index) "")

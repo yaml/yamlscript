@@ -1085,6 +1085,30 @@
     (str "Hi " (get+ ARGS 0) "!!")
 
 
+- name: Interpolation with nested double quotes
+  yamlscript: |
+    !ys-0
+    say: +"x $("y" * 3) z"
+  clojure: |
+    (say (str "x " (mul+ "y" 3) " z"))
+
+
+- name: Interpolation with nested strings holding parens
+  yamlscript: |
+    !ys-0
+    x =: +"a $foo("b $(c + ")") e") f"
+  clojure: |
+    (def x (str "a " (foo (str "b " (add+ c ")") " e")) " f"))
+
+
+- name: Interpolation with deeply nested parens
+  yamlscript: |
+    !ys-0
+    x =: "a $(f(g(h(i(j(k(1))))))) b"
+  clojure: |
+    (def x (str "a " (f (g (h (i (j (k 1)))))) " b"))
+
+
 - name: Floating point numbers
   yamlscript: |
     !ys-0

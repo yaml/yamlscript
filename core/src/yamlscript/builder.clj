@@ -13,6 +13,7 @@
    [yamlscript.common]
    [yamlscript.composer]
    [yamlscript.engine]
+   [yamlscript.lexer :as lexer]
    [yamlscript.parser]
    [yamlscript.lex :as re]
    [yamlscript.resolver]
@@ -258,43 +259,6 @@
   [node]
   (Vec (map build-node (:seq node))))
 
-;; XXX This is a hack. It should be done with a proper parser.
-(def re-interpolated-string
-  (re/re
-    #"(?sx)
-    (?:
-      \$ \{ $symw \} |
-      \$ $symw $bpar |
-      \$ $symw |
-      \$ $bpar |
-      \\\$ |
-      .
-    )"))
-
-(def re-braced-interpolation (re/re #"\$\{$symw\}"))
-(def re-called-interpolation (re/re #"\$$symw$bpar"))
-(def re-symbol-interpolation (re/re #"\$$symw"))
-(def re-form-interpolation (re/re #"\$$bpar"))
-
-(defn interpolation-token? [token]
-  (some #(re-matches % token)
-    [re-braced-interpolation
-     re-called-interpolation
-     re-symbol-interpolation
-     re-form-interpolation]))
-
-(defn interpolation-parts [string]
-  (reduce
-    (fn [parts token]
-      (if (interpolation-token? token)
-        (conj parts token)
-        (if (and (seq parts)
-                 (not (interpolation-token? (peek parts))))
-          (update parts (dec (count parts)) str token)
-          (conj parts token))))
-    []
-    (re-seq re-interpolated-string string)))
-
 (defn build-expr-interpolated
   "Build a single expression interpolation from a string part."
   [node]
@@ -309,22 +273,15 @@
 (defn build-interpolated
   "Build an interpolated string expression from literal and code parts."
   [string]
-  (let [parts (interpolation-parts string)
+  (let [parts (lexer/interpolation-parts string)
         exprs (map
-                #(condp (fn [re s] (re-matches re s)) %1
-                   re-braced-interpolation
-                   (Sym (subs %1 2 (dec (count %1))))
-
-                   re-called-interpolation
-                   (build-expr {:expr (subs %1 1)})
-
-                   re-symbol-interpolation
-                   (Sym (subs %1 1))
-
-                   re-form-interpolation
-                   (build-expr-interpolated {:expr (subs %1 1)})
-
-                   (Str (str/replace %1 #"\\(\$)" "$1")))
+                (fn [[kind text]]
+                  (case kind
+                    :braced (Sym (subs text 2 (dec (count text))))
+                    :called (build-expr {:expr (subs text 1)})
+                    :symbol (Sym (subs text 1))
+                    :form (build-expr-interpolated {:expr (subs text 1)})
+                    (Str (str/replace text #"\\(\$)" "$1"))))
                 parts)]
     (if (= 1 (count exprs))
       (first exprs)

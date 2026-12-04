@@ -170,8 +170,8 @@ GLOJURE-TOOLS-CLI-CLJC := \
 GLOJURE-TOOLS-CLI-SRC := \
   $(GLOJURE-SRC-DIR)/vendor/clojure/tools/cli.clj
 GLOJURE-COMPILER-NAMES := \
-  lex ast composer resolver references ysreader builder transformers transformer \
-  constructor printer
+  lex ast composer resolver references lexer ysreader builder transformers \
+  transformer constructor printer
 GLOJURE-COMPILER-SRCS := \
   $(GLOJURE-COMPILER-NAMES:%=$(GLOJURE-SRC-DIR)/yamlscript/%.clj)
 GLOJURE-IPC-SRC := $(GLOJURE-SRC-DIR)/yamlscript/ipc.clj

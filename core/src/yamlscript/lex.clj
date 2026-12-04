@@ -99,8 +99,6 @@
   (re-find fnum "42.0")
   )
 
-(def xsym #"(?:[=!]~~?)")                  ; Special operator token
-
 ;; Operator symbol token
 (def osym #"(?x)
             (?:
@@ -115,8 +113,6 @@
               [-+*/<>]
             )")
 
-(def anon #"(?:\\\()")                     ; Anonymous fn start token
-(def sett #"(?:\\\{)")                     ; Set start token
 (def narg #"(?:[_%]\d+)")                  ; Numbered argument token
 (def regx #"(?x)(?:                        # Regular expression
             /                                # opening slash
@@ -218,23 +214,6 @@
 
 (def dfnk (re #"(?:^(defn-?) +($ysym)(?:\((.*)\))?$)")) ; Pair key for defn call
 (def afnk (re #"(?:^(fn)( +$ysym)?(?:\((.*)\))?$)"))    ; Pair key for a fn call
-
-; Balanced parens
-(def bpar #"(?x)
-            (?:\(
-              [^)(]*(?:\(
-                [^)(]*(?:\(
-                  [^)(]*(?:\(
-                    [^)(]*(?:\(
-                      [^)(]*(?:\(
-                        [^)(]*
-                      \)[^)(]*)*
-                    \)[^)(]*)*
-                  \)[^)(]*)*
-                \)[^)(]*)*
-              \)[^)(]*)*
-            \))
-          ")
 
 (comment
   )
