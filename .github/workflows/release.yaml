@@ -620,6 +620,13 @@ jobs:
         name: linux-x64
         path: linux-artifacts
 
+    - name: Install a current bash
+      env:
+        HOMEBREW_NO_AUTO_UPDATE: 1
+      run: |
+        brew install bash
+        echo "$(brew --prefix)/bin" >> "$GITHUB_PATH"
+
     - name: Build release archives
       run: >-
         test "$(uname -m)" = arm64 &&
@@ -726,6 +733,13 @@ jobs:
       with:
         name: linux-x64
         path: linux-artifacts
+
+    - name: Install a current bash
+      env:
+        HOMEBREW_NO_AUTO_UPDATE: 1
+      run: |
+        brew install bash
+        echo "$(brew --prefix)/bin" >> "$GITHUB_PATH"
 
     - name: Build release archives
       run: |
@@ -1234,11 +1248,17 @@ jobs:
         name: wasm-p1
         path: release-artifacts
 
+    # The wasmtime.dev installer looks up the latest release through the
+    # GitHub API, which rate limits the shared runner addresses.
     - name: Install Wasmtime
+      env:
+        WASMTIME_VERSION: v51.0.0
       run: |
-        curl -sSf https://wasmtime.dev/install.sh |
-          WASMTIME_HOME="$RUNNER_TEMP/wasmtime" bash
-        echo "$RUNNER_TEMP/wasmtime/bin" >> "$GITHUB_PATH"
+        name=wasmtime-$WASMTIME_VERSION-x86_64-linux
+        url=https://github.com/bytecodealliance/wasmtime/releases
+        curl -sSfL "$url/download/$WASMTIME_VERSION/$name.tar.xz" |
+          tar -xJ -C "$RUNNER_TEMP"
+        echo "$RUNNER_TEMP/$name" >> "$GITHUB_PATH"
 
     - name: Smoke test WASI CLI
       run: |
@@ -1282,11 +1302,17 @@ jobs:
           --name wasm-p1 \
           --dir release-artifacts
 
+    # The wasmtime.dev installer looks up the latest release through the
+    # GitHub API, which rate limits the shared runner addresses.
     - name: Install Wasmtime
+      env:
+        WASMTIME_VERSION: v51.0.0
       run: |
-        curl -sSf https://wasmtime.dev/install.sh |
-          WASMTIME_HOME="$RUNNER_TEMP/wasmtime" bash
-        echo "$RUNNER_TEMP/wasmtime/bin" >> "$GITHUB_PATH"
+        name=wasmtime-$WASMTIME_VERSION-x86_64-linux
+        url=https://github.com/bytecodealliance/wasmtime/releases
+        curl -sSfL "$url/download/$WASMTIME_VERSION/$name.tar.xz" |
+          tar -xJ -C "$RUNNER_TEMP"
+        echo "$RUNNER_TEMP/$name" >> "$GITHUB_PATH"
 
     - name: Smoke test WASI CLI
       run: |
