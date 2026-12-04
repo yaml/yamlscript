@@ -286,6 +286,34 @@
     []
     tokens))
 
+(defn- join-colon-chains
+  "Rewrite keyword tokens that continue a chain into dot-call tokens. In
+  'a:b :c:d' and 'a:b :c.d' the ':c' is a colon call on 'a:b', because it is
+  glued to more of a chain. A lone ':c' stays a keyword."
+  [raw]
+  (let [raw (vec raw)
+        size (count raw)
+        chains? (fn [index]
+                  (let [token (nth raw index)
+                        following (nth raw (inc index) "")
+                        previous (last (remove str/blank? (take index raw)))]
+                    (and (is-keyword? token)
+                      (or (is-keyword? following)
+                        (str/starts-with? following "."))
+                      previous
+                      (not (or (#{"(" "[" "{" ","} previous)
+                             (str/ends-with? previous "(")
+                             (is-operator? previous)
+                             (re-matches re/osym previous))))))]
+    (loop [index 0, in-chain false, acc []]
+      (if (>= index size)
+        acc
+        (let [token (nth raw index)]
+          (if (and (is-keyword? token) (or in-chain (chains? index)))
+            (recur (inc index) true
+              (conj acc "." (str (subs token 1) "(") ")"))
+            (recur (inc index) false (conj acc token))))))))
+
 (defn lex-tokens
   "Lex tokens into YAMLScript tokens."
   [expr]
@@ -311,6 +339,7 @@
                         (not (str/blank? (nth raw (dec index) "")))))
                 (util/die "Binary operator '" operator
                   "' must be surrounded by whitespace"))))
+        raw (join-colon-chains raw)
         raw (map-indexed
               (fn [index token]
                 (if (and (str/starts-with? token "*")
@@ -403,7 +432,8 @@
 
 (def ^:private operator-levels
   "Infix operator precedence levels, from tightest to loosest binding. The dot
-  operator binds tighter than all of these and is grouped by group-dots."
+  operator and colon calls bind tighter than all of these and are grouped by
+  group-dots."
   [["**"]
    ["=~" "!~" "=~~" "!~~"]
    ["*" "/" "//" "%" "%%"]

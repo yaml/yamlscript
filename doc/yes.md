@@ -131,7 +131,7 @@ This table lists the operators from tightest binding to loosest:
 
 | Operators | Kind | Grouping |
 |---|---|---|
-| `.` | Dot chain | Tightest |
+| `.` `:` | Chain | Tightest |
 | `**` | Power | Right associative |
 | `=~` `!~` | Regex | Left to right |
 | `*` `/` `//` `%` `%%` | Multiplicative | Left to right |

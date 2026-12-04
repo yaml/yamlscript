@@ -1070,7 +1070,10 @@ Aim to keep chained lines short — 20-60 columns is the natural
 Options when a chain gets long:
 - Use block form — nest the argument as an indented block
 - Assign intermediate results to named variables
-- Split before `.call(` onto continuation lines (but not before `:call`)
+- Split before `.call(` onto continuation lines.
+  A split before `:call` only works when more chain follows it directly
+  (`:a:b` or `:a.b()`), and needs a ys release newer than 0.3.7.
+  A lone `:a` on a continuation line is a keyword, so write `.a()`
 - A YAML plain scalar can be folded onto multiple lines at any
   whitespace — the value is still a single expression. For readability,
   put a binary operator like `||` or `&&` at the end of the first line
@@ -1111,7 +1114,7 @@ pairs =: words:frequencies.sort-by(val):reverse
   by precedence (requires a ys release newer than 0.3.7; with older
   releases, parenthesize every mix of different operators).
   From tightest to loosest:
-  `.`, then `**`, then `=~` `!~`, then `*` `/` `//` `%` `%%`, then
+  `.` `:` (chains), then `**`, then `=~` `!~`, then `*` `/` `//` `%` `%%`, then
   `+` `-`, then `..` `...`, then `<` `>` `<=` `>=` `==` `!=`,
   then `&&` `&&&`, then `||` `|||`.
   - `a * b + c` is `(a * b) + c`

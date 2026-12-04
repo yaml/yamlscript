@@ -46,3 +46,46 @@ that the value should be passed as.
 
 Some core functions like `take` and `drop` (when called used the `.` operator)
 will automatically put the collection argument as the second argument.
+
+
+## Colon Calls
+
+A function call with no extra arguments can be written with `:` instead of
+`.` and `()`:
+
+```yaml
+x:foo               # -> (foo x)
+x.abc:foo:bar       # -> (bar (foo (get+ x 'abc)))
+```
+
+The `:` has the same precedence as `.`, so a chain binds tighter than any
+other operator: `a:b + c.d():e` is `(a:b) + (c.d():e)`.
+
+
+## Splitting a Chain Across Lines
+
+A long chain can be continued on the next line before a `.`:
+
+```yaml
+say: x.abc:foo
+  .bar(1):baz
+```
+
+It can also be continued before a colon call, as long as that colon call is
+followed directly by more of the chain:
+
+```yaml
+say: x.abc:foo
+  :bar:baz          # -> (say (baz (bar (foo (get+ x 'abc)))))
+say: x.abc:foo
+  :bar.baz(1)       # -> (say (baz (bar (foo (get+ x 'abc))) 1))
+```
+
+A lone `:bar` is a keyword, not a call.
+Write `.bar()` to continue a chain with a single call:
+
+```yaml
+say: x:foo :bar     # -> (say (foo x) :bar)
+say: x:foo
+  .bar()            # -> (say (bar (foo x)))
+```

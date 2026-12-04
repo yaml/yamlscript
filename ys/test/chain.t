@@ -13,4 +13,13 @@ test::
 - code: (1 .. 5).map(\(_:inc))
   want: [2, 3, 4, 5, 6]
 
-done: 3
+- code: |
+    (1 .. 3):rest
+      :count:inc
+  want: 3
+- code: (1 .. 3):rest :count.++
+  want: 3
+- code: 2 + (1 .. 3):count * 2
+  want: 8
+
+done: 6

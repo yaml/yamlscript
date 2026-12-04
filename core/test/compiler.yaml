@@ -420,12 +420,14 @@
     m =: n(o + p * q)
     r =: \(_ + 1 * 2)
     s =: -1 + 2 * -3
+    t =: u:v + w.x():y * 2
   clojure: |
     (def a (sub+ (mul+ (add+ b c) d) e))
     (def f (add+ (get+ g 'h) (mul+ (get+ i 'j) (l k 1))))
     (def m (n (add+ o (mul+ p q))))
     (def r (fn [& [_1]] (add+ _1 (mul+ 1 2))))
     (def s (add+ -1 (mul+ 2 -3)))
+    (def t (add+ (v u) (mul+ (y (x w)) 2)))
 
 
 - name: Precedence in conditions and call pairs
@@ -2015,6 +2017,32 @@
     (b (inc+ a))
     (b (dec+ a))
     (b (count a))
+
+
+- name: Colon call chain continues on the next line
+  yamlscript: |
+    !ys-0
+    a: b:c:d
+        :e:f
+    g: h:i
+        :j.k(1)
+    l: m:n
+      :o:p
+      :q:r + 1
+    s: t:u :v
+    get: m :k
+    w =: :x:y
+    z: (:x:y)
+    z: b + :x:y
+  clojure: |
+    (a (f (e (d (c b)))))
+    (g (k (j (i h)) 1))
+    (l (add+ (r (q (p (o (n m))))) 1))
+    (s (u t) :v)
+    (get m :k)
+    (def w [:x :y])
+    (z (:x :y))
+    (z b + :x :y)
 
 
 - name: Bare mode tags
