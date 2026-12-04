@@ -121,6 +121,7 @@ test-glojure-build-inputs: $(CLI-DEPS) $(PERL)
 	  YS_TEST_VERSION='$(YS_VERSION)' \
 	  YS_TEST_GLJ_VERSION='$(GLOJURE-VERSION)' \
 	  YS_TEST_RUNTIME_REF='$(YS-GLJ-REF)' \
+	  YS_TEST_API_VERSION='$(YS_API_VERSION)' \
 	  bash test/glojure-build-inputs.bash
 
 ifdef YS_RELEASE_USE_INSTALLED_YS
