@@ -283,7 +283,7 @@ defn do-sanity-check(old new):
     die: '\nPlease commit or stash your changes first.'
 
   # Check if tag already exists
-  tag-exists =: sh("git rev-parse $new 2>/dev/null"):ok
+  tag-exists =: shell("git rev-parse $new 2>/dev/null"):ok
 
   when tag-exists:
     die: "⚠ Tag $new already exists"
@@ -464,11 +464,11 @@ defn do-build-github(new):
   o: 'Triggering GitHub Actions release and test workflows'
 
   token =:
-    sh-out:
+    sh-env {}:
       "ys -l $(ENV.HOME)/.yamlscript-secrets.yaml -e '.github.token:say'"
 
   current-branch =: sh-out('git branch --show-current'):trim
-  gh-available =: bash('command -v gh'):ok
+  gh-available =: shell('command -v gh'):ok
 
   bindings =: ENV.YS_RELEASE_BINDINGS || ''
   bindings-skip =: ENV.YS_RELEASE_BINDINGS_SKIP || ''
@@ -477,7 +477,7 @@ defn do-build-github(new):
     then:
       say: 'Triggering release workflow...'
       trigger-result =:
-        shell {:extra-env {"GH_TOKEN" token}}:
+        run-tty {"GH_TOKEN" token}:
           str: +"gh workflow run release.yaml --repo yaml/yamlscript "
             "--ref $current-branch -f version=$new "
             "-f bindings='$bindings' "
@@ -489,7 +489,7 @@ defn do-build-github(new):
           sleep: 5
           run-id =:
             trim:
-              sh-out {:extra-env {"GH_TOKEN" token}}:
+              sh-env {"GH_TOKEN" token}:
                 str: +"gh run list --workflow=release.yaml --limit=1 "
                   "--repo yaml/yamlscript --json databaseId "
                   "--jq '.[0].databaseId'"
@@ -497,7 +497,7 @@ defn do-build-github(new):
           # 3. Watch build workflow
           say: "\nWatching release workflow (run $run-id)..."
           watch-result =:
-            shell {:extra-env {"GH_TOKEN" token}}:
+            run-tty {"GH_TOKEN" token}:
               str: +"gh run watch $run-id --repo yaml/yamlscript "
                 "--exit-status --interval=10"
 
@@ -636,7 +636,7 @@ defn binding-published?(dir new):
       try:
         =>:
           ok:
-            shell {:extra-env {"YS_RELEASE_PUBLISHED_QUIET" "1"}}:
+            run-tty {"YS_RELEASE_PUBLISHED_QUIET" "1"}:
               "util/release-binding-published $dir $new"
         catch Exception e:
           =>: false
@@ -696,11 +696,27 @@ defn validate-yaml(yaml):
       catch Exception e:
         die: "Invalid YAML: $e"
 
+# The ys runtime captures the output of shell and drops its :extra-env,
+# so commands that must show or read the terminal run through run-tty,
+# with their environment exported inside the command string.
+defn env-exports(env):
+  env.map(\("export $(first(_))='$(second(_))'; ")):join
+
+defn run-tty(env cmd):
+  shell: "( $(env-exports(env))$cmd ) </dev/tty >/dev/tty 2>&1"
+
+defn sh-env(env cmd):
+  result =: shell("$(env-exports(env))$cmd")
+  when-not result:ok: die(result.err)
+  trim: result.out
+
 defn run(cmd):
   say: "+ $cmd"
 
   when-not dryrun:
-    shell {:extra-env github-env()}: cmd
+    result =: run-tty(github-env() cmd)
+    when-not result:ok:
+      die: "Command failed (exit $(result.exit)): $cmd"
 
 defn check-args(old new):
   check-version: old 'old'
@@ -765,8 +781,8 @@ defn github-env():
 defn legacy-github-token():
   secrets =: "$(ENV.HOME)/.yamlscript-secrets.yaml"
   token =:
-    if bash("test -f '$secrets'"):ok:
-      sh-out: "ys -l $secrets -e '.github.token:say'"
+    if fs/exists?(secrets):
+      sh-env {}: "ys -l $secrets -e '.github.token:say'"
       =>: ''
 
   =>: token
