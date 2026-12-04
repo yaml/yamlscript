@@ -8,9 +8,9 @@
 ;; The rest of the file is the token grammar, written with them.
 ;;
 ;; A grammar element is a map with a :run function, plus what is known about
-;; how it starts: the :first character codes it can start with (or :all) and
+;; how it starts: the :first characters it can start with (or :all) and
 ;; whether it can match the :empty string.
-;; The :run function takes a vector of character codes and a position.
+;; The :run function takes a vector of characters and a position.
 ;; It returns the position after the text it matched, or nil.
 ;;
 ;; Elements never backtrack into a `star`, `plus`, `opt` or `rep`, so a rule
@@ -27,29 +27,28 @@
 (defn- elem [run heads empty]
   {:run run :first heads :empty empty})
 
-(defn- codes
-  "Return the character codes of a string as a vector."
-  [string]
-  (mapv #(long (int %1)) (str string)))
-
 (defn- lit
   "Match a literal character or string."
   [x]
-  (let [want (codes x)
+  (let [want (vec (str x))
         size (count want)
-        want1 (first want)]
+        [c1 c2] want]
     (elem
-      (if (= 1 size)
-        (fn [cs pos]
-          (when (= want1 (nth cs pos -1))
-            (inc pos)))
+      (case size
+        1 (fn [cs pos]
+            (when (= c1 (nth cs pos nil))
+              (inc pos)))
+        2 (fn [cs pos]
+            (when (= c1 (nth cs pos nil))
+              (when (= c2 (nth cs (inc pos) nil))
+                (+ pos 2))))
         (fn [cs pos]
           (loop [i 0]
             (if (= i size)
               (+ pos i)
-              (when (= (nth want i) (nth cs (+ pos i) -1))
+              (when (= (nth want i) (nth cs (+ pos i) nil))
                 (recur (inc i)))))))
-      #{want1} false)))
+      #{c1} false)))
 
 (defn- matcher
   "Turn a grammar element into a matcher. Characters and strings are
@@ -65,53 +64,45 @@
   [x cs pos]
   ((:run x) cs pos))
 
-(defn- class-codes
-  "Expand a character class like 'a-zA-Z_' into a set of character codes.
+(defn- class-set
+  "Expand a character class like 'a-zA-Z_' into a set of characters.
   A '-' that is first or last stands for itself."
   [spec]
-  (let [spec (codes spec)
-        size (count spec)
-        dash (first (codes "-"))]
+  (let [spec (vec (str spec))
+        size (count spec)]
     (loop [i 0 acc #{}]
       (cond
         (>= i size) acc
-        (and (< (+ i 2) size) (= dash (nth spec (inc i))))
+        (and (< (+ i 2) size) (= \- (nth spec (inc i))))
         (recur (+ i 3)
-          (into acc (range (nth spec i) (inc (nth spec (+ i 2))))))
+          (into acc
+            (map clojure.core/char
+              (range (int (nth spec i)) (inc (int (nth spec (+ i 2))))))))
         :else (recur (inc i) (conj acc (nth spec i)))))))
-
-(defn- class-table
-  "Return a vector of 128 booleans for the ASCII members of a class, and a
-  set of its other members."
-  [spec]
-  (let [cset (class-codes spec)]
-    [(mapv #(contains? cset %1) (range 128))
-     (set (remove #(< %1 128) cset))
-     cset]))
 
 (defn chars
   "Match one character that is in the class."
   [spec]
-  (let [[table other cset] (class-table spec)]
-    (elem
-      (fn [cs pos]
-        (let [c (nth cs pos -1)]
-          (when (if (< c 128) (nth table c false) (contains? other c))
-            (inc pos))))
-      cset false)))
+  (let [cset (class-set spec)]
+    (assoc
+      (elem
+        (fn [cs pos]
+          (when (contains? cset (nth cs pos nil))
+            (inc pos)))
+        cset false)
+      :class cset)))
 
 (defn none
   "Match one character that is not in the class."
   [spec]
-  (let [[table other] (class-table spec)]
-    (elem
-      (fn [cs pos]
-        (let [c (nth cs pos -1)]
-          (when (not (if (< c 128)
-                       (nth table c true)
-                       (contains? other c)))
-            (inc pos))))
-      :all false)))
+  (let [cset (conj (class-set spec) nil)]
+    (assoc
+      (elem
+        (fn [cs pos]
+          (when-not (contains? cset (nth cs pos nil))
+            (inc pos)))
+        :all false)
+      :class-not cset)))
 
 (defn- join-heads [a b]
   (if (or (= :all a) (= :all b)) :all (into a b)))
@@ -122,6 +113,7 @@
   (let [ms (mapv matcher xs)
         fs (mapv :run ms)
         size (count fs)
+        [f1 f2 f3 f4] fs
         [heads empty] (loop [ms ms heads #{}]
                         (if (empty? ms)
                           [heads true]
@@ -131,12 +123,26 @@
                               (recur (rest ms) heads)
                               [heads false]))))]
     (elem
-      (fn [cs pos]
-        (loop [i 0 pos pos]
-          (if (= i size)
-            pos
-            (when-let [end ((nth fs i) cs pos)]
-              (recur (inc i) end)))))
+      (case size
+        1 f1
+        2 (fn [cs pos]
+            (when-let [pos (f1 cs pos)]
+              (f2 cs pos)))
+        3 (fn [cs pos]
+            (when-let [pos (f1 cs pos)]
+              (when-let [pos (f2 cs pos)]
+                (f3 cs pos))))
+        4 (fn [cs pos]
+            (when-let [pos (f1 cs pos)]
+              (when-let [pos (f2 cs pos)]
+                (when-let [pos (f3 cs pos)]
+                  (f4 cs pos)))))
+        (fn [cs pos]
+          (loop [i 0 pos pos]
+            (if (= i size)
+              pos
+              (when-let [end ((nth fs i) cs pos)]
+                (recur (inc i) end))))))
       heads empty)))
 
 (defn alt
@@ -144,13 +150,23 @@
   [& xs]
   (let [ms (mapv matcher xs)
         fs (mapv :run ms)
-        size (count fs)]
+        size (count fs)
+        [f1 f2 f3 f4] fs]
     (elem
-      (fn [cs pos]
-        (loop [i 0]
-          (when (< i size)
-            (or ((nth fs i) cs pos)
-              (recur (inc i))))))
+      (case size
+        0 (fn [cs pos] nil)
+        1 f1
+        2 (fn [cs pos]
+            (or (f1 cs pos) (f2 cs pos)))
+        3 (fn [cs pos]
+            (or (f1 cs pos) (f2 cs pos) (f3 cs pos)))
+        4 (fn [cs pos]
+            (or (f1 cs pos) (f2 cs pos) (f3 cs pos) (f4 cs pos)))
+        (fn [cs pos]
+          (loop [i 0]
+            (when (< i size)
+              (or ((nth fs i) cs pos)
+                (recur (inc i)))))))
       (reduce join-heads #{} (map :first ms))
       (boolean (some :empty ms)))))
 
@@ -179,17 +195,31 @@
       (:first m) true)))
 
 (defn star
-  "Match an element zero or more times."
+  "Match an element zero or more times. A character class is matched in a
+  loop of its own, since that is most of what a scanner does."
   [x]
   (let [m (matcher x)
-        f (:run m)]
+        f (:run m)
+        cset (:class m)
+        cnot (:class-not m)]
     (elem
-      (fn [cs pos]
-        (loop [pos pos]
-          (let [end (f cs pos)]
-            (if (and end (> end pos))
-              (recur end)
-              pos))))
+      (cond
+        cset (fn [cs pos]
+               (loop [pos pos]
+                 (if (contains? cset (nth cs pos nil))
+                   (recur (inc pos))
+                   pos)))
+        cnot (fn [cs pos]
+               (loop [pos pos]
+                 (if (contains? cnot (nth cs pos nil))
+                   pos
+                   (recur (inc pos)))))
+        :else (fn [cs pos]
+                (loop [pos pos]
+                  (let [end (f cs pos)]
+                    (if (and end (> end pos))
+                      (recur end)
+                      pos)))))
       (:first m) true)))
 
 (defn plus
@@ -238,13 +268,12 @@
                               (= :all (:first %1))
                               (contains? (:first %1) c))
                      ms))))
-        table (mapv pick (range 128))
-        other (pick -1)]
+        heads (reduce into #{} (filter set? (map :first ms)))
+        table (zipmap heads (map pick heads))
+        other (pick nil)]
     (elem
       (fn [cs pos]
-        (let [c (nth cs pos -1)]
-          (when (>= c 0)
-            ((if (< c 128) (nth table c) other) cs pos))))
+        ((get table (nth cs pos nil) other) cs pos))
       :all false)))
 
 
@@ -267,12 +296,9 @@
 (def keyw  (cat \: symw))                  ; Keyword
 (def ysym  (alt (cat symw (opt (chars "+?!"))) \_))
 (def nspc  (cat symw (plus (cat "::" symw))))
-(def fsym  (alt (cat nspc \/ ysym)         ; Fully qualified symbol
-             (cat symw \/ ysym)))
+(def fsym  (cat symw (star (cat "::" symw)) \/ ysym))  ; Qualified symbol
 (def jsym  (cat \~ (plus word)))           ; Java interop symbol
-(def psym  (alt (cat fsym \()              ; Symbol followed by paren
-             (cat ysym \()
-             (cat jsym \()))
+(def psym  (cat (alt fsym ysym jsym) \())   ; Symbol followed by paren
 (def dsym  (cat symw \=))                  ; Symbol with default
 (def vsym  (alt (cat \$ symw)              ; Variable lookup symbol
              (cat \$ (nope word))))
@@ -412,7 +438,7 @@
   "Split a YS expression string into a vector of raw token strings.
   Whitespace characters are tokens too, except for line endings."
   [expr]
-  (let [cs (codes expr)
+  (let [cs (vec expr)
         size (count cs)
         token (:run token)]
     (loop [pos 0 tokens []]
@@ -425,7 +451,7 @@
 (defn dq-string?
   "Return true when the whole string is one double quoted string token."
   [string]
-  (let [cs (codes string)]
+  (let [cs (vec string)]
     (= (count cs) (run dstr cs 0))))
 
 
@@ -458,10 +484,8 @@
   parts. The kinds are :text, :braced, :called, :symbol and :form. An
   escaped '\\$' is left in the text."
   [string]
-  (let [cs (codes string)
+  (let [cs (vec string)
         size (count cs)
-        dollar (first (codes "$"))
-        escape (first (codes "\\"))
         text (fn [parts from to]
                (if (< from to)
                  (conj parts [:text (subs string from to)])
@@ -469,13 +493,13 @@
     (loop [pos 0 from 0 parts []]
       (if (>= pos size)
         (text parts from pos)
-        (if-let [[kind end] (when (= dollar (nth cs pos))
+        (if-let [[kind end] (when (= \$ (nth cs pos))
                               (interpolation-at cs pos))]
           (recur (long end) (long end)
             (conj (text parts from pos) [kind (subs string pos end)]))
           (recur
-            (if (and (= escape (nth cs pos))
-                  (= dollar (nth cs (inc pos) -1)))
+            (if (and (= \\ (nth cs pos))
+                  (= \$ (nth cs (inc pos) nil)))
               (+ pos 2)
               (inc pos))
             from parts))))))
