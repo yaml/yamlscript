@@ -99,4 +99,45 @@ test::
 - code: set(qw(a b c)).get("b")
   want: "b"
 
+# Dwim argument placement
+- code: +[1 2 3].map-indexed(vector)
+  want:: +[[0 1] [1 2] [2 3]]
+- code: +[5 6 7].keep-indexed(\(when(odd?(_1) _2)))
+  want:: +[6]
+- code: +[1 2 3 4].group-by(odd?)
+  want:: +{true [1 3] false [2 4]}
+- code: +[1 1 2 3 3].partition-by(odd?)
+  want:: +[[1 1] [2] [3 3]]
+- code: +[1 2 3].not-every?(odd?)
+- code: (1 .. 6).take-nth(2)
+  want:: +[1 3 5]
+- code: (1 .. 5).partition-all(2)
+  want:: +[[1 2] [3 4] [5]]
+- code: (1 .. 5).partitionv-all(2)
+  want:: +[[1 2] [3 4] [5]]
+- code: (1 .. 4).partitionv(2)
+  want:: +[[1 2] [3 4]]
+- code: (1 .. 4).splitv-at(1)
+  want:: +[[1] [2 3 4]]
+- code: (1 .. 4).reductions(add)
+  want:: +[1 3 6 10]
+- code: (1 .. 4).reductions(add 10)
+  want:: +[10 11 13 16 20]
+- code: +{:a 1 :b 2}.reduce-kv(\(_1 + _3) 0)
+  want: 3
+- code: +[1 2 3].pmap(inc)
+  want:: +[2 3 4]
+- code: +{:a 1}.merge-with(add {:a 2 :b 3})
+  want:: +{:a 3 :b 3}
+- code: +[1 2 3].map(add [10 20 30])
+  want:: +[11 22 33]
+- code: +[1 2 3].mapv(add [10 20 30])
+  want:: +[11 22 33]
+- code: +[1 2].mapcat(vector [3 4])
+  want:: +[1 3 2 4]
+- code: +[1 2 3].sort-by(a gt)
+  want:: +[3 2 1]
+- code: +[1 2 3].nth(5 :none)
+  want:: :none
+
 done:

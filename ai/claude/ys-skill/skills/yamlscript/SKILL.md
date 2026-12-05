@@ -1263,15 +1263,18 @@ pairs =: words:frequencies.sort-by(val):reverse
 - DWIM auto-placement: the following functions detect arg types at
   runtime and swap order when needed — chain from any arg naturally:
   `apply` `chop` `cons` `contains?` `drop` `drop-last` `drop-while`
-  `every?` `escape` `filter` `filterv` `format` `interpose` `keep`
-  `map` `mapcat` `mapv` `not-any?` `nth` `partition` `random-sample`
-  `re-find` `re-matches` `re-seq` `reduce` `remove` `repeat`
-  `replace` `some` `sort` `sort-by` `split-at` `split-with` `take`
-  `take-last` `take-while`
+  `every?` `escape` `filter` `filterv` `format` `group-by` `interpose`
+  `keep` `keep-indexed` `map` `map-indexed` `mapcat` `mapv`
+  `merge-with` `not-any?` `not-every?` `nth` `partition`
+  `partition-all` `partition-by` `partitionv` `partitionv-all` `pmap`
+  `random-sample` `re-find` `re-matches` `re-seq` `reduce` `reduce-kv`
+  `reductions` `remove` `repeat` `replace` `run!` `some` `sort`
+  `sort-by` `split-at` `split-with` `splitv-at` `take` `take-last`
+  `take-nth` `take-while`
   For functions NOT in this list, put the collection as receiver or
   use `_`. For performance-critical code, use `_` to skip the check.
-- `map-indexed(f coll)` — not DWIM; use `_` placeholder:
-  `coll.map-indexed(f _)` or `coll.map-indexed(vector _)`
+- `map-indexed(f coll)` — chain as `coll.map-indexed(f)` or
+  `coll.map-indexed(vector)`
 - `group-by(f coll)` — group items by function result
 - `partition-by(f coll)` — split when function result changes
 - `grep(P C)` — not in DWIM list but has own arg-swapping; P can be

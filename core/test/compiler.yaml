@@ -1483,6 +1483,14 @@
     (+nth (+take (drop 3 x) 5) 3)
 
 
+- name: Dot dwim indexed functions
+  yamlscript: |
+    !ys-0
+    =>: x.keep-indexed(f).map-indexed(g)
+  clojure: |
+    (+map-indexed (+keep-indexed x f) g)
+
+
 - name: Bug fix for bare '$' in literal with interpolation
   yamlscript: |
     !ys-0
