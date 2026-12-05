@@ -1515,19 +1515,21 @@ jobs:
       with:
         # Install into the preinstalled C:\msys64 (the default is a
         # fresh copy under RUNNER_TEMP, which CRYSTAL_MINGW_LIB and
-        # the C:\msys64\mingw64\bin PATH entry would not see):
+        # the C:\msys64\ucrt64\bin PATH entry would not see). UCRT64
+        # matches the MinGW Crystal build; MSYS2 no longer packages
+        # gc for MINGW64.
         release: false
-        msystem: MINGW64
+        msystem: UCRT64
         update: true
         install: >-
-          mingw-w64-x86_64-gc
-          mingw-w64-x86_64-pcre2
+          mingw-w64-ucrt-x86_64-gc
+          mingw-w64-ucrt-x86_64-pcre2
 
     - name: Configure Crystal link dependencies
       run: |
-        echo 'C:\msys64\mingw64\bin' >> "$GITHUB_PATH"
+        echo 'C:\msys64\ucrt64\bin' >> "$GITHUB_PATH"
         echo 'CC=gcc' >> "$GITHUB_ENV"
-        echo 'CRYSTAL_MINGW_LIB=/c/msys64/mingw64/lib' >> "$GITHUB_ENV"
+        echo 'CRYSTAL_MINGW_LIB=/c/msys64/ucrt64/lib' >> "$GITHUB_ENV"
 
     - name: Run core tests
       run: gmake test-core
@@ -1643,19 +1645,21 @@ jobs:
       with:
         # Install into the preinstalled C:\msys64 (the default is a
         # fresh copy under RUNNER_TEMP, which CRYSTAL_MINGW_LIB and
-        # the C:\msys64\mingw64\bin PATH entry would not see):
+        # the C:\msys64\ucrt64\bin PATH entry would not see). UCRT64
+        # matches the MinGW Crystal build; MSYS2 no longer packages
+        # gc for MINGW64.
         release: false
-        msystem: MINGW64
+        msystem: UCRT64
         update: true
         install: >-
-          mingw-w64-x86_64-gc
-          mingw-w64-x86_64-pcre2
+          mingw-w64-ucrt-x86_64-gc
+          mingw-w64-ucrt-x86_64-pcre2
 
     - name: Configure Crystal link dependencies
       run: |
-        echo 'C:\msys64\mingw64\bin' >> "$GITHUB_PATH"
+        echo 'C:\msys64\ucrt64\bin' >> "$GITHUB_PATH"
         echo 'CC=gcc' >> "$GITHUB_ENV"
-        echo 'CRYSTAL_MINGW_LIB=/c/msys64/mingw64/lib' >> "$GITHUB_ENV"
+        echo 'CRYSTAL_MINGW_LIB=/c/msys64/ucrt64/lib' >> "$GITHUB_ENV"
 
     - name: Run core tests
       run: gmake test-core
