@@ -118,10 +118,14 @@ endif
 
 CURL := $(shell command -v curl)
 ifdef CURL
+# Release jobs download the same files from several runners at once, and
+# repo1.maven.org answers some of them with 429. curl treats 429 as a
+# transient error and retries it with --retry.
+CURL-RETRY := --retry 5 --retry-delay 10
 ifdef YS_QUIET
-  CURL := $(CURL) -sSL
+  CURL := $(CURL) -sSL $(CURL-RETRY)
 else
-  CURL := $(CURL) -SL
+  CURL := $(CURL) -SL $(CURL-RETRY)
 endif
 endif
 
