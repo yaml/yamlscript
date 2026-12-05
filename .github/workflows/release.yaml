@@ -1266,11 +1266,14 @@ jobs:
         tar -xf "release-artifacts/ys-$VERSION-wasm-p1.tar.xz" \
           -C release-wasm
         ys_wasm="release-wasm/ys-$VERSION-wasm-p1/ys.wasm"
-        wasmtime run "$ys_wasm" --version
+        # The guest only sees the environment wasmtime passes in.
+        run=(wasmtime run
+          --env "YS_USE_UNSTABLE_VERSION=$YS_USE_UNSTABLE_VERSION" "$ys_wasm")
+        "${run[@]}" --version
         [[ $(printf '%s\n' "!ys-$YS_API_VERSION" '=>: 1 + 2' |
-          wasmtime run "$ys_wasm" -l -) == 3 ]]
+          "${run[@]}" -l -) == 3 ]]
         for module in fs http ipc pods; do
-          output=$(wasmtime run "$ys_wasm" -e "use: $module" 2>&1 || true)
+          output=$("${run[@]}" -e "use: $module" 2>&1 || true)
           [[ $output == \
             *"ys.$module is not available in the WASI build"* ]]
         done
@@ -1320,11 +1323,14 @@ jobs:
         tar -xf "release-artifacts/ys-$VERSION-wasm-p1.tar.xz" \
           -C release-wasm
         ys_wasm="release-wasm/ys-$VERSION-wasm-p1/ys.wasm"
-        wasmtime run "$ys_wasm" --version
+        # The guest only sees the environment wasmtime passes in.
+        run=(wasmtime run
+          --env "YS_USE_UNSTABLE_VERSION=$YS_USE_UNSTABLE_VERSION" "$ys_wasm")
+        "${run[@]}" --version
         [[ $(printf '%s\n' "!ys-$YS_API_VERSION" '=>: 1 + 2' |
-          wasmtime run "$ys_wasm" -l -) == 3 ]]
+          "${run[@]}" -l -) == 3 ]]
         for module in fs http ipc pods; do
-          output=$(wasmtime run "$ys_wasm" -e "use: $module" 2>&1 || true)
+          output=$("${run[@]}" -e "use: $module" 2>&1 || true)
           [[ $output == \
             *"ys.$module is not available in the WASI build"* ]]
         done

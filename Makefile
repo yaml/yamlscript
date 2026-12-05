@@ -621,6 +621,8 @@ endif
 	$(MAKE) release-build-github v=$(v)
 
 # Rerun failed jobs and their downstream jobs in an existing release run.
+# A rerun keeps the workflow file of the original run, so a fix to
+# release.yaml needs a fresh run: use release-retry instead.
 # Successful build jobs keep their artifacts, while the version tag moves to
 # HEAD so the rerun test and publish jobs check out the fixes. Example:
 #   make release-rerun v=0.3.0 r=12345678
