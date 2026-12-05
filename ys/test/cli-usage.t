@@ -9,10 +9,12 @@ ROOT =: +"$DIR/../.."
 QROOT =: "'$ROOT'"
 QDIR =: "'$DIR'"
 
+# The shebang script of the build under test (a v1 install has no ys-0):
+API =: ENV.YS_API_VERSION || '0'
 SHEBANG =:
   if RUN.os == 'windows':
-    then: 'ys test/shebang1 --version'
-    else: 'test/shebang1 --version'
+    then: "ys test/shebang-$API --version"
+    else: "test/shebang-$API --version"
 
 HELP =: |
 
