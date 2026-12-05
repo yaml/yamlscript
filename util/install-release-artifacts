@@ -7,8 +7,14 @@ artifact_dir=${1:-.}
 # lein projects (and the jars they build) keep the v0 version; see
 # CORE_VERSION in common/vars.mk.
 api=${YS_API_VERSION:-0}
-version=$(perl -ne "print \$1 if /^  v$api: (.*)/" Meta)
-core_version=$(perl -ne 'print $1 if /^  v0: (.*)/' Meta)
+# Plain grep and bash here: the Windows jobs run this under Git bash with
+# a native perl, where the perl one-liner reading Meta came back empty.
+version=$(grep "^  v$api: " Meta)
+version=${version##* }
+version=${version%$'\r'}
+core_version=$(grep "^  v0: " Meta)
+core_version=${core_version##* }
+core_version=${core_version%$'\r'}
 maven_repo=${MAVEN_REPOSITORY:-$PWD/.cache/.local/home/.m2/repository}
 core_installed=$maven_repo/yamlscript/core/$core_version
 core_installed=$core_installed/core-$core_version.jar

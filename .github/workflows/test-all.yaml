@@ -67,7 +67,8 @@ jobs:
     - name: Smoke test CLI
       run: |
         api=${YS_API_VERSION:-0}
-        version=$(perl -ne "print \$1 if /^  v$api: (.*)/" Meta)
+        version=$(grep "^  v$api: " Meta)
+        version=${version##* }
         # A prerelease build runs only with its version in this variable:
         if [[ $version == *-* ]]; then
           export YS_USE_UNSTABLE_VERSION=$version
