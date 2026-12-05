@@ -158,6 +158,14 @@ CLEAN := $(DIRS:%=clean-%)
 REALCLEAN := $(DIRS:%=realclean-%)
 DISTCLEAN := $(DIRS:%=distclean-%)
 
+# The bindings are released from the v0 track until 1.0.0 (see
+# .version.ys) and load the libys of their own version, so their tests
+# only make sense in a build of that track:
+BINDINGS-API-VERSION := 0
+ifneq ($(BINDINGS-API-VERSION),$(YS_API_VERSION))
+TEST := $(filter-out $(TEST-BINDINGS),$(TEST))
+TEST-BINDINGS :=
+endif
 ifdef YS_RELEASE_SKIP_HASKELL_TESTS
 TEST := $(filter-out test-haskell,$(TEST))
 TEST-BINDINGS := $(filter-out test-haskell,$(TEST-BINDINGS))

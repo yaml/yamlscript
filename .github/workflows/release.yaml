@@ -198,6 +198,7 @@ jobs:
         path: release-artifacts
 
     - name: Download Python wheels
+      if: ${{ !contains(inputs.version, '-') }}
       uses: actions/download-artifact@v8
       with:
         name: python-wheels
@@ -212,6 +213,7 @@ jobs:
         make -C libys test-installed-abi
 
     - name: Test packaged Python wheel
+      if: ${{ !contains(inputs.version, '-') }}
       run: |
         python -m venv "$RUNNER_TEMP/yamlscript-wheel"
         source "$RUNNER_TEMP/yamlscript-wheel/bin/activate"
@@ -267,6 +269,7 @@ jobs:
           --dir release-artifacts
 
     - name: Download Python wheels
+      if: ${{ !contains(inputs.version, '-') }}
       uses: actions/download-artifact@v8
       with:
         name: python-wheels
@@ -281,6 +284,7 @@ jobs:
         make -C libys test-installed-abi
 
     - name: Test packaged Python wheel
+      if: ${{ !contains(inputs.version, '-') }}
       run: |
         python -m venv "$RUNNER_TEMP/yamlscript-wheel"
         source "$RUNNER_TEMP/yamlscript-wheel/bin/activate"
@@ -339,6 +343,7 @@ jobs:
         path: jar-artifacts
 
     - name: Download Python wheels
+      if: ${{ !contains(inputs.version, '-') }}
       uses: actions/download-artifact@v8
       with:
         name: python-wheels
@@ -356,6 +361,7 @@ jobs:
         make -C libys test-installed-abi
 
     - name: Test packaged Python wheel
+      if: ${{ !contains(inputs.version, '-') }}
       run: |
         python -m venv "$RUNNER_TEMP/yamlscript-wheel"
         source "$RUNNER_TEMP/yamlscript-wheel/bin/activate"
@@ -425,6 +431,7 @@ jobs:
         cp jar-artifacts/*.jar release-artifacts/
 
     - name: Download Python wheels
+      if: ${{ !contains(inputs.version, '-') }}
       uses: actions/download-artifact@v8
       with:
         name: python-wheels
@@ -439,6 +446,7 @@ jobs:
         make -C libys test-installed-abi
 
     - name: Test packaged Python wheel
+      if: ${{ !contains(inputs.version, '-') }}
       run: |
         python -m venv "$RUNNER_TEMP/yamlscript-wheel"
         source "$RUNNER_TEMP/yamlscript-wheel/bin/activate"
@@ -1120,36 +1128,47 @@ jobs:
         ref: >-
           ${{ inputs.tests_only && github.ref || inputs.version }}
 
+    # The bindings are released from the v0 track until 1.0.0 (see
+    # .version.ys), so a prerelease builds no wheels: the Python
+    # package would look for the libys of its own version. The job
+    # still runs so that the jobs needing it are not skipped.
     - name: Download Linux x64 library
+      if: ${{ !contains(inputs.version, '-') }}
       uses: actions/download-artifact@v8
       with:
         name: linux-x64
         path: python/dist/release-assets
 
     - name: Download macOS ARM64 library
+      if: ${{ !contains(inputs.version, '-') }}
       uses: actions/download-artifact@v8
       with:
         name: macos-arm64
         path: python/dist/release-assets
 
     - name: Download Windows x64 library
+      if: ${{ !contains(inputs.version, '-') }}
       uses: actions/download-artifact@v8
       with:
         name: windows-x64
         path: python/dist/release-assets
 
     - name: Install release build tools
+      if: ${{ !contains(inputs.version, '-') }}
       run: util/install-release-artifacts python/dist/release-assets
 
     - name: Build wheels from release libraries
+      if: ${{ !contains(inputs.version, '-') }}
       run: make -C python wheels-from-release
 
     - name: Check wheel set
+      if: ${{ !contains(inputs.version, '-') }}
       run: |
         test "$(find python/dist -maxdepth 1 -name '*.whl' | wc -l)" -eq 3
         ls -lh python/dist/*.whl
 
     - name: Upload Python wheels
+      if: ${{ !contains(inputs.version, '-') }}
       uses: actions/upload-artifact@v7
       with:
         name: python-wheels
@@ -1181,8 +1200,13 @@ jobs:
       with:
         ref: ${{ github.ref }}
 
+    # No wheels in a prerelease (see build-python-wheels).
     - name: Download release libraries
-      if: ${{ inputs.python_wheels_run_id == '' }}
+      if: >-
+        ${{
+          !contains(inputs.version, '-') &&
+          inputs.python_wheels_run_id == ''
+        }}
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
@@ -1195,15 +1219,27 @@ jobs:
         done
 
     - name: Install release build tools
-      if: ${{ inputs.python_wheels_run_id == '' }}
+      if: >-
+        ${{
+          !contains(inputs.version, '-') &&
+          inputs.python_wheels_run_id == ''
+        }}
       run: util/install-release-artifacts python/dist/release-assets
 
     - name: Build wheels from release libraries
-      if: ${{ inputs.python_wheels_run_id == '' }}
+      if: >-
+        ${{
+          !contains(inputs.version, '-') &&
+          inputs.python_wheels_run_id == ''
+        }}
       run: make -C python wheels-from-release
 
     - name: Reuse existing Python wheels
-      if: ${{ inputs.python_wheels_run_id != '' }}
+      if: >-
+        ${{
+          !contains(inputs.version, '-') &&
+          inputs.python_wheels_run_id != ''
+        }}
       env:
         GH_TOKEN: ${{ github.token }}
         WHEELS_RUN_ID: ${{ inputs.python_wheels_run_id }}
@@ -1213,11 +1249,13 @@ jobs:
           --name python-wheels --dir python/dist
 
     - name: Check wheel set
+      if: ${{ !contains(inputs.version, '-') }}
       run: |
         test "$(find python/dist -maxdepth 1 -name '*.whl' | wc -l)" -eq 3
         ls -lh python/dist/*.whl
 
     - name: Upload Python wheels
+      if: ${{ !contains(inputs.version, '-') }}
       uses: actions/upload-artifact@v7
       with:
         name: python-wheels
@@ -1438,6 +1476,7 @@ jobs:
         path: jar-artifacts
 
     - name: Download Python wheels
+      if: ${{ !contains(inputs.version, '-') }}
       uses: actions/download-artifact@v8
       with:
         name: python-wheels
@@ -1499,6 +1538,7 @@ jobs:
         gmake -C libys test-installed-abi
 
     - name: Test packaged Python wheel
+      if: ${{ !contains(inputs.version, '-') }}
       run: |
         python -m venv "$RUNNER_TEMP/yamlscript-wheel"
         source "$RUNNER_TEMP/yamlscript-wheel/Scripts/activate"
@@ -1567,6 +1607,7 @@ jobs:
         cp jar-artifacts/*.jar release-artifacts/
 
     - name: Download Python wheels
+      if: ${{ !contains(inputs.version, '-') }}
       uses: actions/download-artifact@v8
       with:
         name: python-wheels
@@ -1625,6 +1666,7 @@ jobs:
         gmake -C libys test-installed-abi
 
     - name: Test packaged Python wheel
+      if: ${{ !contains(inputs.version, '-') }}
       run: |
         python -m venv "$RUNNER_TEMP/yamlscript-wheel"
         source "$RUNNER_TEMP/yamlscript-wheel/Scripts/activate"
@@ -1687,10 +1729,12 @@ jobs:
             --name "$artifact" \
             --dir "release-artifacts/$artifact"
         done
-        gh run download "$WHEELS_RUN_ID" \
-          --repo "${{ github.repository }}" \
-          --name python-wheels \
-          --dir release-artifacts/python-wheels
+        if [[ $VERSION != *-* ]]; then
+          gh run download "$WHEELS_RUN_ID" \
+            --repo "${{ github.repository }}" \
+            --name python-wheels \
+            --dir release-artifacts/python-wheels
+        fi
 
     - name: Prepare release assets
       run: |
@@ -1789,12 +1833,15 @@ jobs:
         find . -type f -name '*.zip' -exec mv {} . \;
         find . -type f -name '*-standalone.jar' -exec mv {} . \;
         find . -type f -name '*.whl' -exec mv {} . \;
+        # A prerelease has no wheels (see build-python-wheels):
+        shopt -s nullglob
         ls -lh ys-* libys-* *.jar *.whl
 
     - name: Upload release assets
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
+        shopt -s nullglob
         gh release upload "$VERSION" \
           ys-*.tar.xz ys-*.zip libys-*.tar.xz libys-*.zip \
           *.jar *.whl --clobber
