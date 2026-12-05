@@ -47,6 +47,21 @@ that the value should be passed as.
 Some core functions like `take` and `drop` (when called used the `.` operator)
 will automatically put the collection argument as the second argument.
 
+With a negative count, `take` and `drop` work from the end of the collection
+when they are called with the `.` operator:
+
+```yaml
+x.take(-2)          # -> (take-last 2 x)
+x.drop(-2)          # -> (drop-last 2 x)
+```
+
+To pass the items of a collection as the arguments of a function, call it
+with `(*)`:
+
+```yaml
+x.mul(*)            # -> (apply mul x)
+```
+
 
 ## Colon Calls
 

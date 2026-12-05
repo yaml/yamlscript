@@ -1273,6 +1273,9 @@ pairs =: words:frequencies.sort-by(val):reverse
   `take-nth` `take-while`
   For functions NOT in this list, put the collection as receiver or
   use `_`. For performance-critical code, use `_` to skip the check.
+- `coll.take(-n)` and `coll.drop(-n)`: a negative count in a dot call
+  works from the end, like `take-last(n coll)` and `drop-last(n coll)`.
+  Plain `take(-n coll)` and `drop(-n coll)` keep Clojure behavior.
 - `map-indexed(f coll)` — chain as `coll.map-indexed(f)` or
   `coll.map-indexed(vector)`
 - `group-by(f coll)` — group items by function result
@@ -1318,6 +1321,8 @@ pairs =: words:frequencies.sort-by(val):reverse
   `map + uc1` = `(partial map uc1)`, a function that maps `uc1` over
   a collection. Combine with `*`: `(map + uc1) * joins * say`
 - `f(coll*)` — splat spreads collection as variadic args: `min(nums*)`
+- `coll.f(*)`: the dot call form of a splat, same as `f(coll*)`:
+  `nums.mul(*)`. Do not write `coll.f(_*)`.
 - `.#` — count/length operator, shorthand for `:count`
 - `:S` — convert to string (alias for `str`)
 - `:V` — convert to vector (alias for `vec`)

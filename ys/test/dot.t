@@ -139,5 +139,19 @@ test::
   want:: +[3 2 1]
 - code: +[1 2 3].nth(5 :none)
   want:: :none
+- code: (1 .. 5).take(-2)
+  want:: 4 .. 5
+- code: (1 .. 5).drop(-2)
+  want:: 1 .. 3
+- code: (1 .. 5).take(-9)
+  want:: 1 .. 5
+- code: (1 .. 3).drop(-9)
+  want:: +[]
+- code: +[].take(-2)
+  want:: nil
+- code: (1 .. 10).drop(2).take(3)
+  want:: 3 .. 5
+- code: +[2 3 4].mul(*)
+  want: 24
 
 done:

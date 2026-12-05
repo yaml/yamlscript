@@ -15,6 +15,11 @@
 
 
 ;;------------------------------------------------------------------------------
+(defn ++drop [n coll]
+  (if (and (number? n) (neg? n))
+    (drop-last (- n) coll)
+    (drop n coll)))
+
 (defn ++filter [a b] (regex-to-fn a b filter))
 
 (defn ++filterv [a b] (regex-to-fn a b filterv))
@@ -40,6 +45,11 @@
 (defn ++replace
   ([a b] (clojure.string/replace a b ""))
   ([a b c] (clojure.string/replace a b c)))
+
+(defn ++take [n coll]
+  (if (and (number? n) (neg? n))
+    (take-last (- n) coll)
+    (take n coll)))
 
 (defn ++take-while [a b] (regex-to-fn a b take-while))
 
