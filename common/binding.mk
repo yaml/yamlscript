@@ -14,6 +14,9 @@ build-doc:: $(YS)
 clean::
 	$(RM) *.tmp
 
-ReadMe.md: $(COMMON)/readme.md $(wildcard doc/*.md) $(ROOT-MAKE)/util/mdys
-	mdys $< > $@.tmp
+# mdys is a ys-0 script. Run it under the ys that Makes provides: a v1
+# release build only puts ys-1 on PATH.
+ReadMe.md: $(COMMON)/readme.md $(wildcard doc/*.md) $(ROOT-MAKE)/util/mdys \
+  $(YS)
+	$(YS) $(ROOT-MAKE)/util/mdys $< > $@.tmp
 	mv $@.tmp $@
