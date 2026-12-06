@@ -104,6 +104,7 @@ my @normal_checks = ('Test Linux', 'Test macOS', 'Test Windows',
 sub job { return {name => $_[0], conclusion => $_[1] // 'success'} }
 
 sub scenario {
+    my $meta = "version:\n  v0: 0.3.7\n  v1: 1.0.0-alpha.1\n";
     my $data = {
         runs => {
             100 => {status => 'completed', headSha => 'a' x 40, jobs => [
@@ -119,8 +120,7 @@ sub scenario {
                     'Check cross-built artifact formats (retry)'),
             ]},
         },
-        meta => {('a' x 40) => "version: 0.3.7\n",
-                 ('b' x 40) => "version: 0.3.7\n"},
+        meta => {('a' x 40) => $meta, ('b' x 40) => $meta},
         provenance => {artifact_run_id => '100', version => '0.3.7'},
     };
     write_file($fixture, encode_json($data));
