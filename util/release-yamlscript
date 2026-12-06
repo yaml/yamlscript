@@ -84,6 +84,9 @@ bindings =::
 
 verbose =: B(ENV.YS_RELEASE_VERBOSE)
 dryrun =: boolean(ENV.YS_RELEASE_DRYRUN)
+# GitHub runners have no terminal, so run-tty prints the captured output
+# there instead:
+terminal =: shell('true </dev/tty >/dev/tty 2>&1').exit == 0
 
 #------------------------------------------------------------------------------
 # Main entry point with command dispatch
@@ -703,7 +706,14 @@ defn env-exports(env):
   env.map(\("export $(first(_))='$(second(_))'; ")):join
 
 defn run-tty(env cmd):
-  shell: "( $(env-exports(env))$cmd ) </dev/tty >/dev/tty 2>&1"
+  if terminal:
+    then:
+      shell: "( $(env-exports(env))$cmd ) </dev/tty >/dev/tty 2>&1"
+    else:
+      result =: shell("$(env-exports(env))$cmd")
+      print: result.out
+      print: result.err
+      =>: result
 
 defn sh-env(env cmd):
   result =: shell("$(env-exports(env))$cmd")
