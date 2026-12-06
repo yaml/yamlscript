@@ -7,7 +7,9 @@ from=$1 to=$2
 temp=$(mktemp)
 trap 'rm -f $temp' exit
 
-mdys "$from" > "$temp"
+# A ys-0 script; run it under the ys the caller names (a v1 build only
+# puts ys-1 on PATH) or the one on PATH:
+${YS:-ys-0} "$(dirname "$0")/mdys" "$from" > "$temp"
 
 touch "$temp"
 

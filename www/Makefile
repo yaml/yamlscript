@@ -258,12 +258,12 @@ _build-playground-runtime:
 # This hack is a workaround to preserve them.
 YS_YAML_TAG_HACK := env -u PERL5OPT perl -pe 's{: \+!}{: !}'
 
-$(CONFIG): mkdocs.ys ../Meta config/*
+$(CONFIG): mkdocs.ys ../Meta config/* $(YS)
 	@( \
 	  set -euo pipefail; \
 	  echo "# DO NOT EDIT - GENERATED FROM '$<'"; \
 	  echo; \
-	  ys -Y $< | $(YS_YAML_TAG_HACK) \
+	  $(YS) -Y $< | $(YS_YAML_TAG_HACK) \
 	) > $T
 	@if ! [[ -s $T ]]; then \
 	  echo "*** Error: failed to generate $@"; \
@@ -277,8 +277,10 @@ $(CONFIG): mkdocs.ys ../Meta config/*
 	  mv $T $@; \
 	fi
 
-src/%.md: src/%.mdys src/mdys.ys ../util/mdys
-	mdys-md $< $@
+# mdys is a ys-0 script. Run it under the ys that Makes provides: a v1
+# release build only puts ys-1 on PATH (and no bare ys on Windows).
+src/%.md: src/%.mdys src/mdys.ys ../util/mdys $(YS)
+	YS=$(YS) mdys-md $< $@
 
 src/index.md src/play.md: \
     ../Meta \
@@ -292,8 +294,8 @@ src/mdys.ys:
 src/doc/%.md: ../doc/%.md
 	copy-md $< $@
 
-src/doc/%.md: ../doc/%.mdys ../doc/mdys.ys ../util/mdys
-	mdys-md $< $@
+src/doc/%.md: ../doc/%.mdys ../doc/mdys.ys ../util/mdys $(YS)
+	YS=$(YS) mdys-md $< $@
 
 src/blog/posts/%.md: ../blog/%.md
 	copy-md $< $@
