@@ -352,6 +352,16 @@ jobs:
     - name: Stage release JARs
       run: cp jar-artifacts/*.jar release-artifacts/
 
+    - name: Install a current bash
+      # The pinned ys-v1-glj generator, run by the website test for the
+      # playground runtime, indexes an array from the end, which needs
+      # bash 4.3; macOS ships 3.2.
+      env:
+        HOMEBREW_NO_AUTO_UPDATE: 1
+      run: |
+        brew install bash
+        echo "$(brew --prefix)/bin" >> "$GITHUB_PATH"
+
     - name: Run core tests
       run: make test-core
 
@@ -436,6 +446,16 @@ jobs:
       with:
         name: python-wheels
         path: release-wheels
+
+    - name: Install a current bash
+      # The pinned ys-v1-glj generator, run by the website test for the
+      # playground runtime, indexes an array from the end, which needs
+      # bash 4.3; macOS ships 3.2.
+      env:
+        HOMEBREW_NO_AUTO_UPDATE: 1
+      run: |
+        brew install bash
+        echo "$(brew --prefix)/bin" >> "$GITHUB_PATH"
 
     - name: Run core tests
       run: make test-core
