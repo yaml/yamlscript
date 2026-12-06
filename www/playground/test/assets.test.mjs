@@ -780,7 +780,9 @@ test("playground has a solid background", () => {
 });
 
 test("homepage runtime version matches project metadata", () => {
-  const version = meta.match(/^version: (.+)$/m)[1];
+  // The playground follows the v0 track (see mdys.ys), so read that
+  // entry of the Meta version map.
+  const version = meta.match(/^  v0: (.+)$/m)[1];
   assert.match(homepage, new RegExp(`data-version="${version}"`));
 });
 
