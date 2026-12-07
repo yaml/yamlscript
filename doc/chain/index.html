@@ -169,6 +169,11 @@ f.parentNode.insertBefore(j,f);
     <label class="md-overlay" for="__drawer"></label>
     <div data-md-component="skip">
       
+        
+        <a href="#colon-calls" class="md-skip">
+          Skip to content
+        </a>
+      
     </div>
     <div data-md-component="announce">
       
@@ -1781,6 +1786,17 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       
       
       
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  <span class="md-ellipsis">
+    YS Dot Chaining
+  </span>
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
       <a href="./" class="md-nav__link md-nav__link--active">
         
   
@@ -1790,6 +1806,41 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   
 
       </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#colon-calls" class="md-nav__link">
+    <span class="md-ellipsis">
+      Colon Calls
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#splitting-a-chain-across-lines" class="md-nav__link">
+    <span class="md-ellipsis">
+      Splitting a Chain Across Lines
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
       
     </li>
   
@@ -2514,6 +2565,32 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   
   
   
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#colon-calls" class="md-nav__link">
+    <span class="md-ellipsis">
+      Colon Calls
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#splitting-a-chain-across-lines" class="md-nav__link">
+    <span class="md-ellipsis">
+      Splitting a Chain Across Lines
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
 </nav>
                   </div>
                 </div>
@@ -2603,6 +2680,55 @@ When this is not the desired behavior, you can use <code>_</code> to indicate th
 that the value should be passed as.</p>
 <p>Some core functions like <code>take</code> and <code>drop</code> (when called used the <code>.</code> operator)
 will automatically put the collection argument as the second argument.</p>
+<p>With a negative count, <code>take</code> and <code>drop</code> work from the end of the collection
+when they are called with the <code>.</code> operator:</p>
+<div class="highlight"><pre><span></span><code><span class="l l-Scalar l-Scalar-Plain">x.take(-2)</span><span class="w">          </span><span class="c1"># -&gt; (take-last 2 x)</span>
+<span class="l l-Scalar l-Scalar-Plain">x.drop(-2)</span><span class="w">          </span><span class="c1"># -&gt; (drop-last 2 x)</span>
+</code></pre></div>
+<p>To pass the items of a collection as the arguments of a function, call it
+with <code>(*)</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="l l-Scalar l-Scalar-Plain">x.mul(*)</span><span class="w">            </span><span class="c1"># -&gt; (apply mul x)</span>
+</code></pre></div>
+<h2 id="colon-calls">Colon Calls<a class="headerlink" href="#colon-calls" title="Permanent link">🔗</a></h2>
+<p>A function call with no extra arguments can be written with <code>:</code> instead of
+<code>.</code> and <code>()</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="l l-Scalar l-Scalar-Plain">x:foo</span><span class="w">               </span><span class="c1"># -&gt; (foo x)</span>
+<span class="l l-Scalar l-Scalar-Plain">x.abc:foo:bar</span><span class="w">       </span><span class="c1"># -&gt; (bar (foo (get+ x &#39;abc)))</span>
+</code></pre></div>
+<p>A colon call can also take arguments in parentheses.
+The left side is always passed as the first argument, to the function
+exactly as it was named.
+The <code>.</code> call form can instead pick a variant of the function that moves the
+left side to where it usually belongs:</p>
+<div class="highlight"><pre><span></span><code><span class="l l-Scalar l-Scalar-Plain">x.take(5)</span><span class="w">           </span><span class="c1"># -&gt; (+take x 5)  works for either argument order</span>
+<span class="l l-Scalar l-Scalar-Plain">x:take(5)</span><span class="w">           </span><span class="c1"># -&gt; (take x 5)</span>
+<span class="l l-Scalar l-Scalar-Plain">5:take(x)</span><span class="w">           </span><span class="c1"># -&gt; (take 5 x)</span>
+<span class="l l-Scalar l-Scalar-Plain">x:foo(1 2):bar</span><span class="w">      </span><span class="c1"># -&gt; (bar (foo x 1 2))</span>
+</code></pre></div>
+<p>Use <code>:</code> with arguments when you know the argument order and want the plain
+function call.
+Empty parentheses are an error: write <code>x:foo</code> or <code>x.foo()</code>.
+The <code>_</code> placeholder is also an error in a colon call: write <code>x.foo(1 _)</code>.</p>
+<p>The <code>:</code> has the same precedence as <code>.</code>, so a chain binds tighter than any
+other operator: <code>a:b + c.d():e</code> is <code>(a:b) + (c.d():e)</code>.</p>
+<h2 id="splitting-a-chain-across-lines">Splitting a Chain Across Lines<a class="headerlink" href="#splitting-a-chain-across-lines" title="Permanent link">🔗</a></h2>
+<p>A long chain can be continued on the next line before a <code>.</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">say</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">x.abc:foo</span>
+<span class="w">  </span><span class="l l-Scalar l-Scalar-Plain">.bar(1):baz</span>
+</code></pre></div>
+<p>It can also be continued before a colon call, as long as that colon call is
+followed directly by more of the chain:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">say</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">x.abc:foo</span>
+<span class="w">  </span><span class="l l-Scalar l-Scalar-Plain">:bar:baz</span><span class="w">          </span><span class="c1"># -&gt; (say (baz (bar (foo (get+ x &#39;abc)))))</span>
+<span class="nt">say</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">x.abc:foo</span>
+<span class="w">  </span><span class="l l-Scalar l-Scalar-Plain">:bar.baz(1)</span><span class="w">       </span><span class="c1"># -&gt; (say (baz (bar (foo (get+ x &#39;abc))) 1))</span>
+</code></pre></div>
+<p>A lone <code>:bar</code> is a keyword, not a call.
+Write <code>.bar()</code> to continue a chain with a single call:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">say</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">x:foo :bar</span><span class="w">     </span><span class="c1"># -&gt; (say (foo x) :bar)</span>
+<span class="nt">say</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">x:foo</span>
+<span class="w">  </span><span class="l l-Scalar l-Scalar-Plain">.bar()</span><span class="w">            </span><span class="c1"># -&gt; (say (bar (foo x)))</span>
+</code></pre></div>
 
 
 

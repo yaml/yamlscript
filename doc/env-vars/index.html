@@ -2597,6 +2597,17 @@ separating words.</p>
   <code>ys::fs</code>, <code>ys::io</code>, or <code>ys::pprint</code> module to be allowed.</p>
 </li>
 <li>
+<p><code>YS_USE_UNSTABLE_VERSION</code> - Opts in to an alpha (prerelease) build of <code>ys</code>
+  or <code>libys</code>.
+  An alpha build refuses to run unless this is set to its exact version (the
+  one <code>ys --version</code> prints), so every new alpha asks for a fresh opt in.
+  A release build refuses to run while this names a prerelease of its own
+  major version (a stale setting after upgrading to the stable release), and
+  ignores a setting for another major, so <code>ys-0</code> keeps working beside an
+  opted in <code>ys-1</code>.
+  <code>ys --version</code> and <code>ys --help</code> work either way.</p>
+</li>
+<li>
 <p><code>YS_PRINT=1</code> - Same as <code>-p</code> (<code>--print</code>) command line option.</p>
 </li>
 <li>

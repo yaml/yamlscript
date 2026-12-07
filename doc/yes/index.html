@@ -1756,6 +1756,15 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#operator-precedence" class="md-nav__link">
+    <span class="md-ellipsis">
+      Operator Precedence
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#when-operators-are-arguments" class="md-nav__link">
     <span class="md-ellipsis">
       When Operators are Arguments
@@ -2624,6 +2633,15 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#operator-precedence" class="md-nav__link">
+    <span class="md-ellipsis">
+      Operator Precedence
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#when-operators-are-arguments" class="md-nav__link">
     <span class="md-ellipsis">
       When Operators are Arguments
@@ -2733,7 +2751,7 @@ context.</p>
 <div class="highlight"><pre><span></span><code><span class="n">var1</span> <span class="o">=</span> <span class="n">sqrt</span><span class="p">(</span><span class="mi">3</span> <span class="o">*</span> <span class="mi">4</span> <span class="o">+</span> <span class="mi">5</span><span class="p">)</span>
 </code></pre></div>
 <p>In YS, we could write:</p>
-<div class="highlight"><pre><span></span><code><span class="nt">var1 =</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sqrt((3 * 4) + 5)</span>
+<div class="highlight"><pre><span></span><code><span class="nt">var1 =</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sqrt(3 * 4 + 5)</span>
 </code></pre></div>
 <p>There are 3 notable transformations happening here:</p>
 <ul>
@@ -2743,8 +2761,8 @@ context.</p>
   Note that no whitespace can come between the <code>a</code> and the <code>(</code>.</li>
 <li>Prefix operations can be written infix.
   e.g. <code>(a + b)</code> translates to <code>(+ a b)</code>.
-  Triplets with an operator (punctuation) symbol in the middle get this
-  treatment.</li>
+  Forms separated by operator (punctuation) symbols get this treatment, and
+  different operators are grouped by precedence.</li>
 <li>Variable assignment (aka symbol binding) can be written using <code>=:</code> YAML
   mapping pairs.
   e.g. <code>a =: b + c</code> translates to <code>(def a (+ b c))</code>.
@@ -2787,16 +2805,110 @@ addition and greater-than functions.</p>
 <p>YeS expressions allow you to do these things:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">=&gt;</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">a + b</span><span class="w">        </span><span class="c1"># (+ a b)</span>
 <span class="nt">=&gt;</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">a + b + c</span><span class="w">    </span><span class="c1"># (+ a b c)</span>
-<span class="nt">=&gt;</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">a + b &gt; c</span><span class="w">    </span><span class="c1"># ERROR - no operator mixing; no implicit precedence in YS</span>
-<span class="nt">=&gt;</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">(a + c) &gt; c</span><span class="w">  </span><span class="c1"># (&gt; (+ a b) c) - Fine with parens</span>
+<span class="nt">=&gt;</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">a + b &gt; c</span><span class="w">    </span><span class="c1"># (&gt; (+ a b) c)</span>
+<span class="nt">=&gt;</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">a + b * c</span><span class="w">    </span><span class="c1"># (+ a (* b c))</span>
+<span class="nt">=&gt;</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">(a + b) * c</span><span class="w">  </span><span class="c1"># (* (+ a b) c) - Parens override precedence</span>
 </code></pre></div>
 <p>Note that we didn't need any parentheses around <code>a + b</code>.
-When a YAML plain scalar with an operator triplet (or multiple forms separated
-by the same operator) the parentheses are implied and thus optional.
+When a YAML plain scalar is a set of forms separated by operators, the
+parentheses are implied and thus optional.
 The parentheses are implied in a few other contexts as well like:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">if a &gt; b</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">c d</span>
 <span class="c1"># Equivalent to:</span>
 <span class="nt">if (a &gt; b)</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">c d</span>
+</code></pre></div>
+<h3 id="operator-precedence">Operator Precedence<a class="headerlink" href="#operator-precedence" title="Permanent link">🔗</a></h3>
+<p>When an expression mixes different operators, they are grouped by precedence.
+This table lists the operators from tightest binding to loosest:</p>
+<table>
+<thead>
+<tr>
+<th>Operators</th>
+<th>Kind</th>
+<th>Grouping</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.</code> <code>:</code></td>
+<td>Chain</td>
+<td>Tightest</td>
+</tr>
+<tr>
+<td><code>**</code></td>
+<td>Power</td>
+<td>Right associative</td>
+</tr>
+<tr>
+<td><code>=~</code> <code>!~</code></td>
+<td>Regex</td>
+<td>Left to right</td>
+</tr>
+<tr>
+<td><code>*</code> <code>/</code> <code>//</code> <code>%</code> <code>%%</code></td>
+<td>Multiplicative</td>
+<td>Left to right</td>
+</tr>
+<tr>
+<td><code>+</code> <code>-</code></td>
+<td>Additive</td>
+<td>Left to right</td>
+</tr>
+<tr>
+<td><code>..</code> <code>...</code></td>
+<td>Range</td>
+<td>Can't be chained</td>
+</tr>
+<tr>
+<td><code>&lt;</code> <code>&gt;</code> <code>&lt;=</code> <code>&gt;=</code> <code>==</code> <code>!=</code></td>
+<td>Comparison</td>
+<td>Comparison chain</td>
+</tr>
+<tr>
+<td><code>&amp;&amp;</code> <code>&amp;&amp;&amp;</code></td>
+<td>Logical and</td>
+<td>Left to right</td>
+</tr>
+<tr>
+<td><code>\|\|</code> <code>\|\|\|</code></td>
+<td>Logical or</td>
+<td>Left to right</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><span class="nt">=&gt;</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">a + b * c</span><span class="w">         </span><span class="c1"># (+ a (* b c))</span>
+<span class="nt">=&gt;</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">a * b ** c</span><span class="w">        </span><span class="c1"># (* a (** b c))</span>
+<span class="nt">=&gt;</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">a + b =~ /x/</span><span class="w">      </span><span class="c1"># (+ a (=~ b /x/))</span>
+<span class="nt">=&gt;</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1 .. n - 1</span><span class="w">        </span><span class="c1"># (.. 1 (- n 1))</span>
+<span class="nt">=&gt;</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">a &lt; b &amp;&amp; c == d</span><span class="w">   </span><span class="c1"># (&amp;&amp; (&lt; a b) (== c d))</span>
+<span class="nt">=&gt;</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">a || b &amp;&amp; c</span><span class="w">       </span><span class="c1"># (|| a (&amp;&amp; b c))</span>
+</code></pre></div>
+<p>A run of the same operator is still a single call with multiple arguments,
+even inside a bigger expression.
+Different operators with the same precedence are grouped left to right:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">=&gt;</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">a + b * c * d</span><span class="w">     </span><span class="c1"># (+ a (* b c d))</span>
+<span class="nt">=&gt;</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">a + b + c - d</span><span class="w">     </span><span class="c1"># (- (+ a b c) d)</span>
+<span class="nt">=&gt;</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">a - b + c</span><span class="w">         </span><span class="c1"># (+ (- a b) c)</span>
+</code></pre></div>
+<p>Comparison operators are the exception.
+Mixing the relational operators (<code>&lt;</code> <code>&gt;</code> <code>&lt;=</code> <code>&gt;=</code>) makes a comparison chain,
+just like repeating one of them does.
+So does mixing the equality operators (<code>==</code> <code>!=</code>):</p>
+<div class="highlight"><pre><span></span><code><span class="nt">=&gt;</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">a &lt; b &lt; c</span><span class="w">         </span><span class="c1"># (&lt; a b c)</span>
+<span class="nt">=&gt;</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">a &lt; b &lt;= c</span><span class="w">        </span><span class="c1"># (&amp;&amp; (&lt; a b) (&lt;= b c))</span>
+<span class="nt">=&gt;</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">a == b != c</span><span class="w">       </span><span class="c1"># (&amp;&amp; (== a b) (!= b c))</span>
+</code></pre></div>
+<p>Relational operators can't be mixed with equality operators unless you use
+parentheses.
+An expression like <code>a &lt; b == c</code> is an error, because it would compare a
+boolean to <code>c</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">=&gt;</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">(a &lt; b) == (c &lt; d)</span><span class="w">  </span><span class="c1"># (== (&lt; a b) (&lt; c d))</span>
+</code></pre></div>
+<p>Parentheses can always be used to override the precedence or to make the
+grouping obvious.</p>
+<p>When a mapping pair key ends with an operator, the key is its own expression
+and the final operator is applied last:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">a + b *</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">c</span><span class="w">            </span><span class="c1"># (* (+ a b) c)</span>
 </code></pre></div>
 <h3 id="when-operators-are-arguments">When Operators are Arguments<a class="headerlink" href="#when-operators-are-arguments" title="Permanent link">🔗</a></h3>
 <p>Every once in a while you might want to pass an operator as an argument to a
@@ -2807,8 +2919,9 @@ translate that to <code>(+ apply numbers)</code>.</p>
 It is also avoided when using the block mapping pair form:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">apply +</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">numbers</span>
 </code></pre></div>
-<p>Also note that the operator switching only applies to triplet forms, so
-expressions like <code>(a +)</code> and <code>(a + b c)</code> are never affected.</p>
+<p>Also note that the operator switching only applies when every second form is
+an operator, so expressions like <code>(a +)</code>, <code>(a + b c)</code> and <code>(reduce + 0 nums)</code>
+are never affected.</p>
 <h2 id="assignment-symbol-binding-expressions">Assignment (Symbol Binding) Expressions<a class="headerlink" href="#assignment-symbol-binding-expressions" title="Permanent link">🔗</a></h2>
 <p>In many programming languages, like Python for instance, it's common to see
 things like:</p>

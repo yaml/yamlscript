@@ -2585,12 +2585,14 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <li><code>exec(Opts? Cmd Str*) → Result</code> — Replace the current process</li>
 <li><code>process(Opts? Cmd Str*) → Result</code> — Start a process</li>
 <li><code>sh(Opts? Cmd Str*) → Result</code> — Run a command and return its result</li>
-<li><code>shell(Opts? Cmd Str*) → Result</code> — Run a command through a shell</li>
+<li><code>shell(Opts? Cmd Str*) → Result</code> — Run a command on the terminal and die on failure</li>
 <li><code>sh-out(Opts? Cmd Str*) → Str</code> — Run a command and return stdout</li>
 <li><code>bash(Opts? Cmd Str*) → Result</code> — Run a command through bash</li>
 <li><code>bash-out(Opts? Cmd Str*) → Str</code> — Run bash and return stdout</li>
 </ul>
-<p>The optional mapping accepts <code>:in</code>, <code>:out</code>, <code>:err</code>, <code>:dir</code>, and <code>:env</code>.</p>
+<p>The optional mapping accepts <code>:in</code>, <code>:out</code>, <code>:err</code>, <code>:dir</code>, <code>:env</code>, and
+<code>:extra-env</code>.
+<code>shell</code> also accepts <code>:continue</code> to return the result instead of dying.</p>
 
 
 
