@@ -1,7 +1,8 @@
 ;; Copyright 2023-2026 Ingy dot Net
 ;; This code is licensed under MIT license (See License for details)
 
-;; Process adapter used to replace the limited ys-v0-glj implementation.
+;; Process helpers for the ys CLI and the test runner. The ys::ipc module
+;; uses babashka.process from the ys-vN-glj runtime instead.
 
 (ns yamlscript.process
   (:require [clojure.string :as str]))

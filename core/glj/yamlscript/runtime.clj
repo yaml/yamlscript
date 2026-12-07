@@ -573,12 +573,6 @@
     (yamlscript.process/sh opts "bash" "-c" command)
     (yamlscript.process/sh opts command)))
 
-(defn install-process! []
-  (clojure.core/require 'babashka.process)
-  (doseq [sym '[exec process sh shell]]
-    (intern 'babashka.process sym
-      (var-get (ns-resolve 'yamlscript.process sym)))))
-
 (defmacro use [& forms]
   `(apply-use *ns* '~forms))
 
@@ -799,7 +793,6 @@
     (refer 'clojure.core)
     (doseq [major version/supported-majors]
       (clojure.core/require (manifest/umbrella major)))
-    (install-process!)
     (install! target)
     (install-hooks!)))
 
