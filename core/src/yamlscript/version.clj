@@ -30,7 +30,7 @@
 
 ;; The version of this build:
 (def version
-  (case api-version
+  (case (long api-version)
     0 v0-version
     1 v1-version))
 
@@ -38,7 +38,7 @@
 (defn tag-of
   "The code mode tag name of a major version."
   [major]
-  (case major
+  (case (long major)
     0 "ys-0"
     1 "ys-1"))
 
@@ -50,7 +50,7 @@
 (defn version-of
   "The version of the track for a major version."
   [major]
-  (case major
+  (case (long major)
     0 v0-version
     1 v1-version))
 
