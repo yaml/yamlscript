@@ -16,10 +16,12 @@ output =: sh-out('printf hello')
 exec(Opts? Cmd Str*) Result: Replace the current process
 process(Opts? Cmd Str*) Result: Start a process
 sh(Opts? Cmd Str*) Result: Run a command and return its result
-shell(Opts? Cmd Str*) Result: Run a command through a shell
+shell(Opts? Cmd Str*) Result: Run a command on the terminal and die on failure
 sh-out(Opts? Cmd Str*) Str: Run a command and return stdout
 bash(Opts? Cmd Str*) Result: Run a command through bash
 bash-out(Opts? Cmd Str*) Str: Run bash and return stdout
 ```
 
-The optional mapping accepts `:in`, `:out`, `:err`, `:dir`, and `:env`.
+The optional mapping accepts `:in`, `:out`, `:err`, `:dir`, `:env`, and
+`:extra-env`.
+`shell` also accepts `:continue` to return the result instead of dying.
