@@ -12,7 +12,7 @@
 
 (def data-json-version "2.4.0")
 
-;; Release versions: 0.3.8, 1.0.0-alpha.1
+;; Release versions: 0.3.9, 1.0.0-alpha.1
 (def version-pattern "[0-9]+\\.[0-9]+\\.[0-9]+(?:-[a-z]+\\.[0-9]+)?")
 (def version-regex (re-pattern version-pattern))
 

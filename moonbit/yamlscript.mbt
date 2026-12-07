@@ -1,5 +1,5 @@
 ///|
-pub const VERSION = "0.3.8"
+pub const VERSION = "0.3.9"
 
 ///|
 pub suberror YAMLScriptError {

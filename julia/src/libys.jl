@@ -2,7 +2,7 @@ module libys
 
 import Libdl
 
-const YAMLSCRIPT_VERSION = "0.3.8"
+const YAMLSCRIPT_VERSION = "0.3.9"
 const libys_name = Sys.iswindows() ?
     "libys.dll" : "libys.$(Libdl.dlext).$(YAMLSCRIPT_VERSION)"
 const libhandle = Ref{Ptr{Cvoid}}()

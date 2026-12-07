@@ -2,6 +2,6 @@
   :description "YAMLScript language binding for Common Lisp"
   :author "YAMLScript Contributors"
   :license "MIT"
-  :version "0.3.8"
+  :version "0.3.9"
   :serial t
   :components ((:file "src/yamlscript")))

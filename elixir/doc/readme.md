@@ -22,7 +22,7 @@ shared library:
 ```elixir
 def deps do
   [
-    {:yamlscript, "~> 0.3.8"}
+    {:yamlscript, "~> 0.3.9"}
   ]
 end
 ```

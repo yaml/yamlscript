@@ -5,7 +5,7 @@ unit class YAMLScript;
 
 use NativeCall;
 
-constant YAMLSCRIPT_VERSION = v0.3.8;
+constant YAMLSCRIPT_VERSION = v0.3.9;
 
 sub resolve-lib {
   state $ = do {

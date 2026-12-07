@@ -1,5 +1,11 @@
 
 ---
+version: 0.3.9
+date:    Mon Dec  7 06:27:59 PM EST 2026
+changes:
+- libys 0.3.9
+
+---
 version: 0.3.8
 date:    Mon Dec  7 10:52:37 AM EST 2026
 changes:

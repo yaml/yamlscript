@@ -1,3 +1,11 @@
+- version: 0.3.9
+  date:    Mon Dec  7 06:27:11 PM EST 2026
+  changes:
+
+  - release: Ask for the workflow scope on the PAT
+  - core: Stop overriding babashka.process in ys
+  - test: Cover ipc shell and exec stdio inheritance
+  - core: Silence the case performance warnings
 - version: 0.3.8
   date:    Mon Dec  7 10:52:25 AM EST 2026
   changes:
