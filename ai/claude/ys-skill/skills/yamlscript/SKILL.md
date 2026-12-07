@@ -10,12 +10,12 @@ description: >
 
 ## Setup
 
-Ensure `ys` version 0.3.7 is available for testing:
+Ensure `ys` version 0.3.8 is available for testing:
 
 ```bash
-[[ -x /tmp/ys-skill/bin/ys-0.3.7 ]] ||
+[[ -x /tmp/ys-skill/bin/ys-0.3.8 ]] ||
   source <(curl -sL https://in-1.cc) --local ys \
-    YAMLSCRIPT-VERSION=0.3.7 PREFIX=/tmp/ys-skill
+    YAMLSCRIPT-VERSION=0.3.8 PREFIX=/tmp/ys-skill
 YS=/tmp/ys-skill/bin/ys
 ```
 
@@ -419,7 +419,7 @@ program fails or the output semantics change.
 
 ### Prefer direct splat calls over `apply`
 
-YS 0.3.7 can splat collection-producing expressions directly into a
+YS 0.3.8 can splat collection-producing expressions directly into a
 call. When the collection is already a value or fits naturally in a
 scalar expression, call the target function and append `*` to the
 collection instead of wrapping the call in `apply`:
@@ -495,7 +495,7 @@ empty strings, or empty collections.
 
 ### Use conditional assignment for "if true update, else keep same value"
 
-YS 0.3.7 supports conditional assignment targets. When an assignment
+YS 0.3.8 supports conditional assignment targets. When an assignment
 would set a target to a new value only when a condition is true, and
 otherwise keep the same target value, put the condition in the target:
 
@@ -1072,14 +1072,14 @@ Options when a chain gets long:
 - Assign intermediate results to named variables
 - Split before `.call(` onto continuation lines.
   A split before `:call` only works when more chain follows it directly
-  (`:a:b` or `:a.b()`), and needs a ys release newer than 0.3.7.
+  (`:a:b` or `:a.b()`), and needs a ys release newer than 0.3.8.
   A lone `:a` on a continuation line is a keyword, so write `.a()`
 - A colon call can take arguments: `x:f(a)` is exactly `(f x a)`.
   Unlike `x.take(5)`, which compiles to `(+take x 5)` and accepts either
   argument order, `x:take(5)` is the plain `(take x 5)`.
   Use it only when the left side really is the first argument.
   `x:f()` with empty parens is an error, and so is a `_` argument.
-  This needs a ys release newer than 0.3.7
+  This needs a ys release newer than 0.3.8
 - A YAML plain scalar can be folded onto multiple lines at any
   whitespace — the value is still a single expression. For readability,
   put a binary operator like `||` or `&&` at the end of the first line
@@ -1117,7 +1117,7 @@ pairs =: words:frequencies.sort-by(val):reverse
   and may break in future versions. Exception: `.` (dot chain) does not
   need whitespace.
 - Different operators can be mixed without parentheses and are grouped
-  by precedence (requires a ys release newer than 0.3.7; with older
+  by precedence (requires a ys release newer than 0.3.8; with older
   releases, parenthesize every mix of different operators).
   From tightest to loosest:
   `.` `:` (chains), then `**`, then `=~` `!~`, then `*` `/` `//` `%` `%%`, then
@@ -1253,7 +1253,7 @@ pairs =: words:frequencies.sort-by(val):reverse
 - `\(_ * 2)` for inline lambdas — prefer over `fn([x] x * 2)` for
   single-expression bodies.
   Anonymous-function arguments are `_` for the first argument and `_1`,
-  `_2`, etc. when numbered positions are needed. YAMLScript 0.3.7 no
+  `_2`, etc. when numbered positions are needed. YAMLScript 0.3.8 no
   longer accepts `%`, `%1`, `%2`, etc. as anonymous-function arguments;
   `%` remains the binary remainder operator. Use `fn` only when you need
   destructuring or multiple named args.

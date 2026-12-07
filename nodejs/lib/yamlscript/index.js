@@ -1,4 +1,4 @@
-const yamlscriptVersion = '0.3.7';
+const yamlscriptVersion = '0.3.8';
 
 const ffi = require('@makeomatic/ffi-napi');
 const ref = require('ref-napi');

@@ -1,3 +1,38 @@
+- version: 0.3.8
+  date:    Mon Dec  7 10:52:25 AM EST 2026
+  changes:
+
+  - core: Set up the YS v1 track beside v0
+  - make: Pin the released Gloat and glj runtimes
+  - release: Read prompt answers with readline
+  - release: Test the changelog file with fs/exists?
+  - release: Run commands on the terminal under ys 0.3
+  - make: Clean each directory once per clean target
+  - release: 1.0.0-alpha.1
+  - ys: Check the build inputs of the API version
+  - release: Fix the macOS and WASI release jobs
+  - release: Pass the alpha gate into the WASI smoke test
+  - make: Retry downloads that fail with HTTP 429
+  - make: Run mdys under the Makes ys
+  - release: Skip the v0 bindings in a v1 prerelease
+  - release: Link Crystal on Windows with UCRT64
+  - ys: Run the shebang test with the build's ys-N
+  - release: Read Meta without perl on Windows
+  - www: Read the v0 version from the Meta map
+  - www: Run mdys under the Makes ys
+  - release: Install bash 4 for the macOS tests
+  - release: Test release-resume with the Meta map
+  - release: Run commands without a terminal in CI
+  - make: Pin the Gloat 0.1.97 and glj runtimes
+  - release: Drop the Homebrew bash from the macOS jobs
+  - doc: Describe the ipc shell function correctly
+  - core: Add operator precedence to infix expressions
+  - core: Continue a chain before a colon call
+  - core: Add colon calls with paren arguments
+  - core: Replace the regex lexer with a scanner
+  - core: Speed up the scanner for Go and the JVM
+  - core: Add missing clojure.core functions to dwim
+  - core: Allow negative counts in dot take and drop
 - version: 1.0.0-alpha.1
   date:    Fri Dec  4 02:53:31 PM EST 2026
   changes:

@@ -5,7 +5,7 @@ ROOT := $(shell \
 
 # The release tarballs pin these two at the top of their Makefile copy
 # of this file (see the root Makefile); the defaults are the v0 track:
-YAMLSCRIPT_VERSION ?= 0.3.7
+YAMLSCRIPT_VERSION ?= 0.3.8
 YS_API_VERSION ?= 0
 YS-NS := ys.v$(YS_API_VERSION)
 

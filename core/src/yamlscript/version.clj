@@ -11,7 +11,7 @@
 
 (ns yamlscript.version)
 
-(def v0-version "0.3.7")
+(def v0-version "0.3.8")
 (def v1-version "1.0.0-alpha.1")
 
 ;; The API version of this build. common/glojure.mk rewrites this line for

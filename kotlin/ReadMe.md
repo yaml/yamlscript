@@ -147,7 +147,7 @@ repositories {
     mavenCentral()
 }
 dependencies {
-    implementation("org.yamlscript:kotlin-yamlscript:0.3.7")
+    implementation("org.yamlscript:kotlin-yamlscript:0.3.8")
 }
 ```
 

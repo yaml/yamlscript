@@ -17,7 +17,7 @@ my $json = eval {
     JSON::PP->new;
 };
 
-our $VERSION = '0.3.7';
+our $VERSION = '0.3.8';
 
 our $libys_version = $VERSION;
 
