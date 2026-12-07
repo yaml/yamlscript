@@ -7,7 +7,7 @@ to-vars: meta.dissoc('name')
 say: |
     cabal-version:      3.0
     name:               $(meta.name:lc)
-    version:            $version.0
+    version:            $(version.v0).0
     synopsis:           Haskell bindings for YAMLScript
     description:        Haskell bindings for YAMLScript, a functional
                         programming language with YAML syntax.
