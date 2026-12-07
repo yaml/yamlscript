@@ -193,7 +193,7 @@
 (def tag-regex
   "A ys-0 tag name wherever it appears in a test case string: after `!`,
   in a shebang line or in expected parse events. Dotted versions like
-  ys-0.3.7 are left alone."
+  ys-0.x.y are left alone."
   #"(?<![\w.-])ys-0(?![\w.])")
 
 (def ns-regex

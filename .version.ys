@@ -8,8 +8,8 @@ v-old =: ENV.YS_RELEASE_VERSION_OLD ||
 v-new =: ENV.YS_RELEASE_VERSION_NEW ||
   die("'YS_RELEASE_VERSION_NEW' env var not defined")
 
-# A literal replace: the ys 0.3.7 release that runs this script keeps
-# backslashes in a regex replacement as they are.
+# A literal replace: the released ys (common/version.mk) that runs this
+# script keeps backslashes in a regex replacement as they are.
 vp =: v-old.replace('.' '\.')
 
 # The release track (v0 or v1) is the major version of the new version:
@@ -48,7 +48,6 @@ v0:
     - crystal/shard.yml
     - crystal/src/yamlscript/version.cr
     - crystal/src/yamlscript.cr
-    - common-lisp/c_src/yamlscript_lisp.c
     - common-lisp/yamlscript.asd
     - csharp/YAMLScript.csproj
     - d/source/yamlscript.d
@@ -56,15 +55,11 @@ v0:
     - delphi/src/yamlscript.pas
     - delphi/src/yamlscript_native.pas
     - dyalog/apl-package.json
-    - dyalog/doc/readme.md
-    - dyalog/ReadMe.md
     - dyalog/src/YAMLScript.apln
     - dyalog/src/yamlscript_dyalog.c
     - elixir/c_src/yamlscript_nif.c
     - elixir/doc/readme.md
     - elixir/ReadMe.md
-    - erlang/c_src/yamlscript_nif.c
-    - erlang/rebar.config
     - erlang/src/yamlscript.app.src
     - fortran/fpm.toml
     - fortran/src/yamlscript.f90
@@ -94,7 +89,6 @@ v0:
     - perl-alien/lib/Alien/YAMLScript.pm
     - perl/lib/YAMLScript.pm
     - powershell/YAMLScript.psd1
-    - prolog/c_src/yamlscript_prolog.c
     - prolog/pack.pl
     - python/lib/yamlscript/__init__.py
     - raku/lib/YAMLScript.rakumod
@@ -110,7 +104,6 @@ v0:
     - zig/src/yamlscript.zig
     - zig/doc/readme.md
     - zig/ReadMe.md
-    - www/src/install
     - www/src/run-ys
     - www/src/cicd.md
     - ai/claude/ys-skill/skills/yamlscript/SKILL.md
@@ -118,6 +111,15 @@ v0:
     - blog/2023-12-07.md
     - ys/test/cli-usage.t
     - ys/test/yamlscript/util_test.clj
+    - ys/src/yamlscript/util/install.clj
+
+# The internal ys (the one that runs this bump) must be a published
+# release, so it moves to the version being replaced, not the new one.
+- vers:: v-old
+  bump:
+  - regx: (?m)(^YAMLSCRIPT-VERSION := )\d+\.\d+\.\d+()
+    file:
+    - common/version.mk
 
 #------------------------------------------------------------------------------
 # These changes are very specific to not accidentally but something wrongly.
@@ -182,10 +184,6 @@ v0:
     file:
     - rust/Cargo.lock
 
-  - regx:: "(libys\\.)${vp}(\\.h)"
-    file:
-    - haskell/lib/YAMLScript/FFI.hs
-
 #------------------------------------------------------------------------------
 # The v1 track (1.0.0-alpha.N and 1.x.y releases).
 #------------------------------------------------------------------------------
@@ -196,6 +194,7 @@ v1:
   - regx:: "()${vp}()"
     file:
     - core/lib/ys/v1.cljc
+    - ys/src/yamlscript/util/install.clj
 
 - vers:: v-new
   bump:

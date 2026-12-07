@@ -30,8 +30,9 @@ defn main():
       each f file:
         f =: "$ROOT/$f"
         text =: f:read
-        # re-find on a pattern and text returns the groups; the ys 0.3.7
-        # release that runs this script has no matcher form of re-find.
+        # re-find on a pattern and text returns the groups; the released ys
+        # (common/version.mk) that runs this script has no matcher form of
+        # re-find.
         if re-find(regx text):
           do:
             x m1 m2 =: re-find(regx text)
@@ -39,8 +40,8 @@ defn main():
               if all:
                 replace
                 replace1
-            # A function replacement keeps the text literal; ys 0.3.7
-            # has no re-quote-replacement.
+            # A function replacement keeps the text literal; the released
+            # ys has no re-quote-replacement.
             write f:
               replace: text regx fn([_] "$m1$vers$m2")
             say: "Bumped '$f'"
