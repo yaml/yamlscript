@@ -5,7 +5,8 @@ use:
   ys::yaml: :as yaml
   ys::fs: :as fs
 
-# ys::ipc was added in 0.3.0. Older bootstrap binaries already refer
+# ys::ipc needs 0.3.9, where shell runs on the terminal, honors
+# :extra-env and dies on failure. Older bootstrap binaries already refer
 # these functions from the standard namespace.
 try:
   use ys::ipc: :all
@@ -84,9 +85,6 @@ bindings =::
 
 verbose =: B(ENV.YS_RELEASE_VERBOSE)
 dryrun =: boolean(ENV.YS_RELEASE_DRYRUN)
-# GitHub runners have no terminal, so run-tty prints the captured output
-# there instead:
-terminal =: shell('true </dev/tty >/dev/tty 2>&1').exit == 0
 
 #------------------------------------------------------------------------------
 # Main entry point with command dispatch
@@ -286,7 +284,7 @@ defn do-sanity-check(old new):
     die: '\nPlease commit or stash your changes first.'
 
   # Check if tag already exists
-  tag-exists =: shell("git rev-parse $new 2>/dev/null"):ok
+  tag-exists =: sh("git rev-parse --verify --quiet $new"):ok
 
   when tag-exists:
     die: "⚠ Tag $new already exists"
@@ -467,11 +465,11 @@ defn do-build-github(new):
   o: 'Triggering GitHub Actions release and test workflows'
 
   token =:
-    sh-env {}:
+    sh-out:
       "ys -l $(ENV.HOME)/.yamlscript-secrets.yaml -e '.github.token:say'"
 
   current-branch =: sh-out('git branch --show-current'):trim
-  gh-available =: shell('command -v gh'):ok
+  gh-available =: bash('command -v gh'):ok
 
   bindings =: ENV.YS_RELEASE_BINDINGS || ''
   bindings-skip =: ENV.YS_RELEASE_BINDINGS_SKIP || ''
@@ -480,7 +478,7 @@ defn do-build-github(new):
     then:
       say: 'Triggering release workflow...'
       trigger-result =:
-        run-tty {"GH_TOKEN" token}:
+        shell {:extra-env {"GH_TOKEN" token} :continue true}:
           str: +"gh workflow run release.yaml --repo yaml/yamlscript "
             "--ref $current-branch -f version=$new "
             "-f bindings='$bindings' "
@@ -492,7 +490,7 @@ defn do-build-github(new):
           sleep: 5
           run-id =:
             trim:
-              sh-env {"GH_TOKEN" token}:
+              sh-out {:extra-env {"GH_TOKEN" token}}:
                 str: +"gh run list --workflow=release.yaml --limit=1 "
                   "--repo yaml/yamlscript --json databaseId "
                   "--jq '.[0].databaseId'"
@@ -500,7 +498,7 @@ defn do-build-github(new):
           # 3. Watch build workflow
           say: "\nWatching release workflow (run $run-id)..."
           watch-result =:
-            run-tty {"GH_TOKEN" token}:
+            shell {:extra-env {"GH_TOKEN" token} :continue true}:
               str: +"gh run watch $run-id --repo yaml/yamlscript "
                 "--exit-status --interval=10"
 
@@ -636,11 +634,11 @@ defn binding-published?(dir new):
   if ENV.YS_RELEASE_FORCE_BINDINGS:
     then: false
     else:
+      opts =: +{:extra-env {"YS_RELEASE_PUBLISHED_QUIET" "1"} :continue true}
       try:
         =>:
           ok:
-            run-tty {"YS_RELEASE_PUBLISHED_QUIET" "1"}:
-              "util/release-binding-published $dir $new"
+            shell opts: "util/release-binding-published $dir $new"
         catch Exception e:
           =>: false
 
@@ -699,32 +697,11 @@ defn validate-yaml(yaml):
       catch Exception e:
         die: "Invalid YAML: $e"
 
-# The ys runtime captures the output of shell and drops its :extra-env,
-# so commands that must show or read the terminal run through run-tty,
-# with their environment exported inside the command string.
-defn env-exports(env):
-  env.map(\("export $(first(_))='$(second(_))'; ")):join
-
-defn run-tty(env cmd):
-  if terminal:
-    then:
-      shell: "( $(env-exports(env))$cmd ) </dev/tty >/dev/tty 2>&1"
-    else:
-      result =: shell("$(env-exports(env))$cmd")
-      print: result.out
-      print: result.err
-      =>: result
-
-defn sh-env(env cmd):
-  result =: shell("$(env-exports(env))$cmd")
-  when-not result:ok: die(result.err)
-  trim: result.out
-
 defn run(cmd):
   say: "+ $cmd"
 
   when-not dryrun:
-    result =: run-tty(github-env() cmd)
+    result =: shell({:extra-env github-env() :continue true} 'bash' '-c' cmd)
     when-not result:ok:
       die: "Command failed (exit $(result.exit)): $cmd"
 
@@ -792,7 +769,7 @@ defn legacy-github-token():
   secrets =: "$(ENV.HOME)/.yamlscript-secrets.yaml"
   token =:
     if fs/exists?(secrets):
-      sh-env {}: "ys -l $secrets -e '.github.token:say'"
+      sh-out: "ys -l $secrets -e '.github.token:say'"
       =>: ''
 
   =>: token
