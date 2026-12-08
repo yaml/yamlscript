@@ -365,8 +365,10 @@ defn do-changelog(old new):
       write changes-file: changes
 
     say: "Opening editor to review changelog entry..."
+    # make release pipes this script through tee, so the editor has to
+    # take over the terminal itself:
     editor =: ENV.EDITOR || 'vi'
-    run: "$editor $changes-file"
+    run: "$editor $changes-file </dev/tty >/dev/tty 2>&1"
 
     say: 'Validating YAML syntax...'
     validate-yaml: read(changes-file)
