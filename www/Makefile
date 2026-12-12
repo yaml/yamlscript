@@ -74,7 +74,7 @@ DEPS := \
   $(DIRS) \
   $(PYTHON-VENV) \
   $(PLAYGROUND-BUNDLE-STAMP) \
-  $(PLAYGROUND-RUNTIME-STAMP) \
+  tui \
   $(CONFIG) \
   $(MD-FILES) \
   $(BLOG-FILES) \
@@ -248,7 +248,7 @@ _build-playground-runtime:
 	  --out=$(PLAYGROUND-ASSETS)/runtime.js \
 	  $(PLAYGROUND-RUNTIME-SRC) $(GLOJURE-SRCS)
 	mv $(PLAYGROUND-ASSETS)/runtime.js $(PLAYGROUND-WASM)
-	cp $(GLOAT-DIR)/.cache/local/go-*/lib/wasm/wasm_exec.js \
+	cp $(GOROOT)/lib/wasm/wasm_exec.js \
 	  $(PLAYGROUND-SUPPORT).tmp
 	mv $(PLAYGROUND-SUPPORT).tmp $(PLAYGROUND-SUPPORT)
 	$(RM) $(PLAYGROUND-ASSETS)/runtime.html
@@ -308,3 +308,13 @@ sample:
 
 line1 line2:
 	@echo =======================================================================
+
+# Build the standalone terminal page into the MkDocs source tree.
+TUI := $(ROOT)/ys/tui
+
+tui: $(PLAYGROUND-RUNTIME-STAMP) $(GO) $(NODE)
+	cd $(TUI) && export CGO_ENABLED=0 GOWORK=off && \
+	  go mod download && \
+	  lib=$$(go list -m -f '{{.Dir}}' github.com/climit-cc/climit) && \
+	  mkdir -p .cache/web && cp "$$lib"/web/package*.json .cache/web && \
+	  npm_config_cache=$(LOCAL-CACHE)/npm npm ci --prefix .cache/web --ignore-scripts && node web/build.mjs

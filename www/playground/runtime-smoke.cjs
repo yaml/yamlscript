@@ -243,6 +243,23 @@ async function main() {
   });
   assert.equal(result.response.ok, false);
   assert.match(result.response.error, /vars\.yaml/);
+  const resolve = runtime.gloat.exports["compiler-stage"](
+    "!ys-0\na:: [b, c]\n", "resolve",
+  );
+  assert.equal(resolve.ok, true, resolve.error);
+  assert.match(resolve.value, /:xmap/);
+
+  const paneOutput = runtime.gloat.exports["pane-output"];
+  const source = "!ys-0\na:: [alpha, beta, gamma]\n";
+  for (const stage of ["build", "clojure"]) {
+    const narrow = paneOutput(source, stage, "12");
+    const wide = paneOutput(source, stage, "80");
+    assert.equal(narrow.ok, true, narrow.error);
+    assert.equal(wide.ok, true, wide.error);
+    assert.ok(narrow.value.trim().split("\n").length >
+      wide.value.trim().split("\n").length, stage);
+  }
+
   const compilation = runtime.gloat.exports["compile-source"](
     missingFileSource,
   );

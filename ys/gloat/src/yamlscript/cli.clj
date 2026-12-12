@@ -50,6 +50,7 @@
     "      --install            Install the libys shared library\n"
     "      --upgrade            Upgrade ys and libys\n"
     "      --install-m2         Install the ys.v0 jars into ~/.m2\n\n"
+    "      --tui                Open the interactive compiler explorer (default with no args)\n"
     "      --version            Print version and exit\n"
     "  -h, --help               Print this help and exit"))
 
@@ -112,7 +113,7 @@
    "--unordered" :unordered "--clojure" :clojure
    "--stack-trace" :stack-trace "--xtrace" :xtrace
    "--help" :help "--version" :version "--install" :install
-   "--upgrade" :upgrade "--install-m2" :install-m2})
+   "--upgrade" :upgrade "--install-m2" :install-m2 "--tui" :tui})
 
 (def long-values
   {"--eval" :eval "--file" :file "--output" :output
@@ -170,7 +171,7 @@
 
 (def all-options
   #{:clojure :compile :debug :debug-stage :eval :file :help :install :install-m2
-    :json :load :mode :output :print :stack-trace :stream :to :unordered
+    :json :load :mode :output :print :stack-trace :stream :to :tui :unordered
     :upgrade :version :xtrace :yaml})
 
 (def action-options
@@ -200,6 +201,7 @@
     (when (and (code-formats (:to opts)) (:load opts))
       (str "Options --to=" (:to opts)
         " and --load are mutually exclusive."))
+    (conflicts-with opts :tui (disj all-options :tui :file :stack-trace))
     (conflict opts action-options)
     (conflict opts format-options)
     (conflicts-with opts :help (disj all-options :help))
@@ -581,24 +583,31 @@
                (:yaml opts) (assoc :load true :to "yaml")
                (data-formats (:to opts)) (assoc :load true)
                (code-formats (:to opts)) (assoc :compile true))
+        opts (if (and (empty? argv) (not (:load opts)) (not (:compile opts)))
+               (assoc opts (if (= runtime.GOOS "wasip1") :help :tui) true)
+               opts)
         _ (reset! current-options opts)]
     (when (env "YS_SHOW_OPTS")
       (println (yaml/dump {:opts opts :args (:arguments opts)})))
-    ;; --help (also bare `ys`) and --version work in every build, with or
-    ;; without YS_USE_UNSTABLE_VERSION; everything else is behind the
-    ;; alpha gate:
-    (when-not (or (:help opts) (:version opts)
-                (and (empty? argv) (not (:load opts))))
+    ;; Help and version are available without the alpha opt-in.
+    (when-not (or (:help opts) (:version opts))
       (when-let [error (version/alpha-gate-error)]
         (die error)))
     (cond
       (:help opts) (println usage-text)
       (:version opts)
       (println (str "YS (YAMLScript) " yamlscript-version))
+      (:tui opts)
+      (let [{:keys [file expressions]} (input-selection opts)]
+        (when (or (seq expressions)
+                  (> (count (:arguments opts)) (if (:file opts) 0 1)))
+          (die "The compiler explorer accepts one input file."))
+        (let [error (github.com:yaml:yamlscript:internal:goyamlparser.StartCompilerTUI
+                     (or file ""))]
+          (when (seq error) (die error))))
       (:install opts) (run-installer :install)
       (:upgrade opts) (run-installer :upgrade)
       (:install-m2 opts) (run-installer :install-m2)
-      (and (empty? argv) (not (:load opts))) (println usage-text)
       :else
       (let [info (input-info opts)
             documents (atom [])
@@ -644,11 +653,24 @@
       (str "Could not resolve symbol: " symbol)
       message)))
 
+(defn dispatch [argv]
+  (case (first argv)
+    "--internal-tui-stage"
+    (let [stage (second argv)]
+      (when-not (and (= 2 (count argv)) (contains? stages stage))
+        (die "Unknown compiler stage"))
+      (when-let [error (version/alpha-gate-error)] (die error))
+      (compiler/observe-stage (read-stdin) stage))
+    (main* argv)))
+
 (defn -main [& argv]
   (alter-var-root #'*in* (constantly os.Stdin))
   (alter-var-root #'*out* (constantly os.Stdout))
   (alter-var-root #'*err* (constantly os.Stderr))
   (try
-    (main* argv)
+    (if (= "--internal-tui-width" (first argv))
+      (compiler/with-pane-width (or (second argv) "")
+        #(dispatch (drop 2 argv)))
+      (dispatch argv))
     (catch go/any error
       (die (error-message error (:stack-trace @current-options))))))

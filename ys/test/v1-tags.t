@@ -53,9 +53,10 @@ v0-tests =::
   cmnd: env YS_USE_UNSTABLE_VERSION=0.3.8-alpha.0 ys --help
   have: ys - The YS Command Line Tool
 
-- name: A bare ys prints its help with a stale setting
+- name: The default TUI rejects a stale setting
   cmnd: env YS_USE_UNSTABLE_VERSION=0.3.8-alpha.0 ys
-  have: ys - The YS Command Line Tool
+  what: err
+  have: is not an alpha release
 
 v1-tests =::
 - name: An alpha build refuses to run without YS_USE_UNSTABLE_VERSION
@@ -76,9 +77,10 @@ v1-tests =::
   cmnd: env -u YS_USE_UNSTABLE_VERSION ys --help
   have: ys - The YS Command Line Tool
 
-- name: A bare ys prints its help without YS_USE_UNSTABLE_VERSION
+- name: The default TUI requires the alpha opt-in
   cmnd: env -u YS_USE_UNSTABLE_VERSION ys
-  have: ys - The YS Command Line Tool
+  what: err
+  have: is an alpha release
 
 - name: An alpha build runs with YS_USE_UNSTABLE_VERSION set to its version
   cmnd: "ys -e 'say: 123'"

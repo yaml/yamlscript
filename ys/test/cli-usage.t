@@ -66,9 +66,19 @@ test::
 - cmnd: ys --version
   want:: "YS (YAMLScript) $VERSION"
 
-- cmnd: ys
-  have:: HELP
-# want:: HELP
+- cmnd: ys --help
+  have: '--tui                Open the interactive compiler explorer (default with no args)'
+
+- cmnd: ys --file missing-tui-input.ys --tui
+  what: err
+  have: open missing-tui-input.ys
+
+- cmnd: ys --tui -- missing-tui-input.ys
+  what: err
+  have: open missing-tui-input.ys
+
+- cmnd: "printf '!ys-0\na:: [b, c]\n' | ys --internal-tui-stage resolve"
+  want: '{:xmap [{:expr "a"} {:seq ({:str "b"} {:str "c"})}]}'
 
 - cmnd: ys -h
   have:: HELP

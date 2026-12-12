@@ -13,7 +13,8 @@
    [yamlscript.references :as references]
    [yamlscript.resolver]
    [yamlscript.transformer]
-   [yamlscript.module.pprint :as pprint])
+   [yamlscript.module.pprint :as pprint]
+   [yamlscript.pprint :as printer])
   (:refer-clojure :exclude [compile]))
 
 (defn parse-events-to-groups [events]
@@ -82,6 +83,21 @@
     (fn [_stage-name stage-fn input-args]
       (apply stage-fn input-args))
     observer)))
+
+(defn with-pane-width [width render]
+  (when-not (re-matches #"[1-9][0-9]{0,8}" width)
+    (throw (ex-info "Invalid TUI pane width" {})))
+  (binding [printer/*right-margin* (read-string width)]
+    (render)))
+
+(defn observe-stage [source selected]
+  (reset! engine/build-xstr builder/build-xstr)
+  (let [observe (fn [stage f args]
+                  (let [value (apply f args)]
+                    (when (= stage selected) (pprint/pp value))
+                    value))]
+    (compile-events (observe "parse" yamlscript.parser/parse [source])
+                    observe nil)))
 
 (defn stage-with-options [stage-name stage-fn input-args]
   (let [start (time.Now)

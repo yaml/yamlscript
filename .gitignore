@@ -58,3 +58,5 @@ target/
 .zig-cache/
 zig-out/
 .swift-version
+/www/src/ys/
+/ys/tui/.cache/

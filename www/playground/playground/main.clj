@@ -10,6 +10,8 @@
 
 (def EXPORT
   {"compile-source" ["str" "str"]
+   "compiler-stage" ["str" "str" "str"]
+   "pane-output" ["str" "str" "str" "str"]
    "run" ["str" "str"]})
 
 (defonce base-namespaces (atom nil))
@@ -70,6 +72,15 @@
 
 (defn compile-source [source]
   (format-compiled (compiler/compile source)))
+
+(defn compiler-stage [source stage]
+  (with-out-str (compiler/observe-stage source stage)))
+
+(defn pane-output [source stage width]
+  (compiler/with-pane-width width
+    #(if (= stage "clojure")
+       (compile-source source)
+       (compiler-stage source stage))))
 
 (defn- format-value [value format]
   (if (nil? value)

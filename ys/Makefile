@@ -198,6 +198,15 @@ endif
 
 else ifeq ($(YAMLSCRIPT_ENGINE),glojure)
 
+# Gloat copies one extra Go tree. Stage the terminal adapter alongside
+# the parser for CLI builds only; libys uses the original parser tree.
+TUI-PACKAGE := $(ROOT)/.cache/ys-tui/$(if $(GLOAT-WASI-TARGET),wasi,native)/goyamlparser
+TUI-SOURCES := $(wildcard tui/*.go) tui/definition.yaml
+
+ifeq (,$(GLOAT-WASI-TARGET))
+TUI-DEPS-ENV := GLOAT_GLJDEPS=$(abspath tui/gljdeps.edn)
+endif
+
 GLOAT-CLI-SRCS := \
   $(GLOJURE-SRCS) \
   src/yamlscript/util/install.clj \
@@ -207,16 +216,19 @@ GLOAT-CLI-SRCS := \
 
 $(CLI-BIN-GLOJURE): \
   $(GLOAT-RUN-DEPS) $(GLOJURE-PREPARED-STAMP) $(GLOAT-CLI-SRCS) \
-  $(YS-GLJ-PREPARED)
+  $(YS-GLJ-PREPARED) $(TUI-SOURCES) tui/gljdeps.edn
 	+$(GLOAT-PINNED-MAKE) _build-glojure-cli
 
 _build-glojure-cli:
 	mkdir -p $(dir $(CLI-BIN-GLOJURE))
+	mkdir -p $(TUI-PACKAGE)
+	cp $(GO-YAML-GENERATED-DIR)/*.go $(if $(GLOAT-WASI-TARGET),tui/tui_wasi.go,$(TUI-SOURCES)) $(TUI-PACKAGE)/
 	</dev/null env -u GOROOT -u ROOT \
 	  CGO_ENABLED=0 \
 	  GLOAT_YS_RUNTIME=all \
 	  GLOAT_MODULE=github.com/yaml/yamlscript \
-	  GLOAT_EXTRA_GO_DIR=$(GO-YAML-GENERATED-DIR) \
+	  $(TUI-DEPS-ENV) \
+	  GLOAT_EXTRA_GO_DIR=$(TUI-PACKAGE) \
 	  GLOAT_ENGINE=$(GLOAT-ENGINE) \
 	  $(GLOAT-RUN) --force $(GLOAT-PLATFORM-OPT) \
 	  $(GLOAT-CLI-SRCS) -o $(CLI-BIN-GLOJURE)
