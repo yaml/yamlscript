@@ -125,6 +125,9 @@ defn playground-full-actions():
               aria-controls="ys-playground-help">Help</button>
       <button type="button" class="ys-playground__share"
               data-share>Share</button>
+      <button type="button" data-save>Save</button>
+      <select data-saved aria-label="Saved programs" hidden></select>
+      <button type="button" data-install hidden>Install</button>
       <button type="button" class="ys-playground__config"
               data-config-open>
         Settings
@@ -226,6 +229,10 @@ defn playground-full-help():
     <li>For programs, select <strong>OUT</strong> or
         <strong>GLJ</strong>.</li>
     <li><strong>Share</strong> copies a URL containing your edits.</li>
+    <li>Use <strong>Add to Home Screen</strong> in your browser to
+        install the Playground as an app that works offline.</li>
+    <li><strong>Save</strong> names your program. Add a saved program to
+        your home screen to install it as its own app.</li>
     <li>Press <kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>Enter</kbd>
         to evaluate.</li>
 

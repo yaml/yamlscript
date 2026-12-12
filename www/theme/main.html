@@ -12,6 +12,35 @@ f.parentNode.insertBefore(j,f);
 {{ super() }}
 {% endblock %}
 
+{% block extrahead %}
+{{ super() }}
+{% if page and page.url == "play/" %}
+<link rel="manifest" href="{{ 'play.webmanifest' | url }}">
+<script>
+if ("serviceWorker" in navigator) {
+  addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js", {scope: "/play/"});
+    navigator.serviceWorker.register("/sw.js", {
+      scope: "/assets/playground/",
+    });
+    navigator.storage.persist();
+  });
+  navigator.serviceWorker.ready
+    .then(() => caches.match("/assets/playground/runtime.wasm"))
+    .then((cached) => {
+      if (cached) document.documentElement.dataset.offline = "";
+    });
+}
+addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  const button = document.querySelector("[data-install]");
+  button.hidden = false;
+  button.onclick = () => event.prompt();
+});
+</script>
+{% endif %}
+{% endblock %}
+
 {% block header %}
 <!-- Google Tag Manager (noscript) -->
 <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NW44XF8B"
