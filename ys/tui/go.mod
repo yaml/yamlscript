@@ -2,7 +2,7 @@ module github.com/yaml/yamlscript/ys/tui
 
 go 1.26.0
 
-require github.com/climit-cc/climit v0.1.0
+require github.com/climit-cc/climit v0.2.0
 
 require (
 	charm.land/bubbletea/v2 v2.1.1 // indirect
