@@ -9,13 +9,8 @@ self.onmessage = async ({data}) => {
       self.postMessage({ready: true});
       return;
     }
-    const args = JSON.parse(data.args);
-    const exports = globalThis.gloat.exports;
-    const result = args[0] === '--internal-tui-width'
-      ? exports['pane-output'](data.input, args[2] === '-c' ? 'clojure' : args[3], args[1])
-      : args[0] === '-c'
-      ? exports['compile-source'](data.input)
-      : exports['compiler-stage'](data.input, args[1]);
+    const {input, format, width} = JSON.parse(data.request);
+    const result = globalThis.gloat.exports['pane-output'](input, format, String(width ?? ''));
     self.postMessage(result.ok ? {text: result.value, error: ''} : {text: '', error: result.error});
   } catch (error) {
     self.postMessage({text: '', error: String(error)});

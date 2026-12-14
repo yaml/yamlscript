@@ -9,7 +9,7 @@ const go = (args, env = {}) => execFileSync('go', args, {
 });
 const library = go(['list', '-m', '-f', '{{.Dir}}', 'github.com/climit-cc/climit']).trim();
 const {buildSite} = await import(path.join(library, 'web/build.mjs'));
-const page = JSON.parse(go(['run', 'github.com/climit-cc/climit/cmd/site-config', 'definition.yaml']));
+const page = JSON.parse(go(['run', 'github.com/climit-cc/climit/cmd/site-config', 'climit.yaml']));
 page.help = '<p>Edit the YAMLScript source and choose a compiler stage in each output. Compilation runs in this browser. Programs are never evaluated.</p>';
 const assets = path.resolve('../../www/src/assets/playground');
 await buildSite({root, source: import.meta.dirname, cache, go,

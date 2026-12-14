@@ -201,10 +201,18 @@ else ifeq ($(YAMLSCRIPT_ENGINE),glojure)
 # Gloat copies one extra Go tree. Stage the terminal adapter alongside
 # the parser for CLI builds only; libys uses the original parser tree.
 TUI-PACKAGE := $(ROOT)/.cache/ys-tui/$(if $(GLOAT-WASI-TARGET),wasi,native)/goyamlparser
-TUI-SOURCES := $(wildcard tui/*.go) tui/definition.yaml
+TUI-SOURCES := $(wildcard tui/*.go) tui/climit.yaml
+GLOAT-CLI-OUTPUT := $(CLI-BIN-GLOJURE)
 
 ifeq (,$(GLOAT-WASI-TARGET))
 TUI-DEPS-ENV := GLOAT_GLJDEPS=$(abspath tui/gljdeps.edn)
+ifneq ($(CLIMIT-LOCAL-DIR),)
+# Generate the module first so the local CLImit replacement can be added
+# before the Go build.
+TUI-GO-DIR := $(ROOT)/.cache/ys-tui/native/cli-go
+GLOAT-CLI-OUTPUT := $(TUI-GO-DIR)/
+TUI-GO-PLATFORM := $(subst /, ,$(GLOAT_PLATFORM))
+endif
 endif
 
 GLOAT-CLI-SRCS := \
@@ -216,7 +224,7 @@ GLOAT-CLI-SRCS := \
 
 $(CLI-BIN-GLOJURE): \
   $(GLOAT-RUN-DEPS) $(GLOJURE-PREPARED-STAMP) $(GLOAT-CLI-SRCS) \
-  $(YS-GLJ-PREPARED) $(TUI-SOURCES) tui/gljdeps.edn
+  $(YS-GLJ-PREPARED) $(TUI-SOURCES) tui/gljdeps.edn $(if $(TUI-GO-DIR),$(GO))
 	+$(GLOAT-PINNED-MAKE) _build-glojure-cli
 
 _build-glojure-cli:
@@ -231,7 +239,14 @@ _build-glojure-cli:
 	  GLOAT_EXTRA_GO_DIR=$(TUI-PACKAGE) \
 	  GLOAT_ENGINE=$(GLOAT-ENGINE) \
 	  $(GLOAT-RUN) --force $(GLOAT-PLATFORM-OPT) \
-	  $(GLOAT-CLI-SRCS) -o $(CLI-BIN-GLOJURE)
+	  $(GLOAT-CLI-SRCS) -o "$(GLOAT-CLI-OUTPUT)"
+ifneq ($(TUI-GO-DIR),)
+	cd "$(TUI-GO-DIR)" && GOWORK=off "$(GO)" mod edit \
+	  -replace='github.com/climit-cc/climit=$(abspath $(CLIMIT-LOCAL-DIR))'
+	+CGO_ENABLED=0 GOWORK=off $(MAKE) --no-print-directory -C "$(TUI-GO-DIR)" \
+	  M="$(M)" GO-VERSION="$(GO-VERSION)" BINARY="$(abspath $(CLI-BIN-GLOJURE))" \
+	  $(if $(TUI-GO-PLATFORM),GOOS=$(word 1,$(TUI-GO-PLATFORM)) GOARCH=$(word 2,$(TUI-GO-PLATFORM))) build
+endif
 	test -x $(CLI-BIN-GLOJURE)
 ifeq (,$(GLOAT-WINDOWS-TARGET)$(GLOAT-WASI-TARGET))
 	ln -fs $(notdir $(CLI-BIN-GLOJURE)) \

@@ -8,6 +8,11 @@ ifneq ($(GLOAT-LOCAL-DIR),)
 GLOAT-DIR ?= $(GLOAT-LOCAL-DIR)
 endif
 
+# Use CLImit sources from a multi-repository development checkout.
+CLIMIT-LOCAL-DIR ?= $(patsubst %/go.mod,%,$(firstword $(wildcard \
+  $(ROOT)/repos/climit/go.mod \
+  $(if $(filter repos,$(notdir $(abspath $(ROOT)/..))),$(ROOT)/../climit/go.mod))))
+
 GLOAT-VERSION := 0.1.97
 include $(MAKES)/gloat.mk
 GLOJURE-VERSION := 0.7.25

@@ -1,0 +1,208 @@
+# CLImit release that introduced this definition format.
+climit: v0.2.0
+
+# Application name displayed in the TUI and used as the session version key.
+title: ys
+
+# How CLImit reads CLI arguments and builds pane commands and previews.
+command:
+  # Flag used to pass the pane width to the processor.
+  width-flag: --internal-tui-width
+
+  # Flag names that take a value, with the leading dashes removed.
+  value-flags: [internal-tui-stage]
+
+# Initial workspace layout ID.
+layout: columns
+
+# Available layouts in the order used by the layout switcher.
+layouts: [Columns, Stacked, Rows, Grid]
+
+# Minimum, initial, and maximum workspace fractions reserved for content
+# when an Options panel sits alongside it.
+split: {min: 0.2, default: 0.7, max: 0.8}
+
+# Maximum number of output panes.
+max-outputs: 6
+
+# Upper bound on the width sent to a processor for a pane.
+# A missing or zero width leaves the pane width uncapped.
+max-output-width: 80
+
+# Initial panes in display order, using the IDs declared in formats.
+outputs: [parse, resolve, build, clojure]
+
+# Rerun outputs automatically after input or configuration changes.
+live: true
+
+# Enable terminal mouse interaction by default.
+mouse: true
+
+# Open Help and Options over the workspace by default.
+layover: true
+
+# Example text for the initial workspace input.
+input: |
+  !ys-0
+  a:: [b, c]
+
+# Selectable output formats in menu order.
+# id is the saved and processor-facing identifier. label is the menu text.
+# flag is the emitted CLI spelling. aliases are other accepted spellings.
+# args adds CLI arguments specific to the format.
+formats:
+- {id: clojure, label: Compiled Clojure, args: [-c, '-']}
+- {id: parse, label: Parse, args: [--internal-tui-stage, parse]}
+- {id: compose, label: Compose, args: [--internal-tui-stage, compose]}
+- {id: resolve, label: Resolve, args: [--internal-tui-stage, resolve]}
+- {id: build, label: Build, args: [--internal-tui-stage, build]}
+- {id: transform, label: Transform, args: [--internal-tui-stage, transform]}
+- {id: construct, label: Construct, args: [--internal-tui-stage, construct]}
+- {id: print, label: Print, args: [--internal-tui-stage, print]}
+
+# Ordered buttons in the TUI header.
+# Each entry binds an action to its visible label. terminal-only hides the
+# button in the browser.
+header:
+- {action: config, label: Options}
+- {action: help, label: Help}
+- {action: web, label: Web, terminal-only: true}
+- {action: share, label: Share}
+
+# Ordered rows in the Options panels.
+# field identifies a setting or action. label is the displayed text.
+# heading adds a section title. gap adds a blank row before the item.
+# terminal-only hides the item in the browser.
+panels:
+  # Workspace-wide settings and the action to reset the session.
+  global:
+  - {field: live, label: Live run}
+  - {field: mouse, label: Mouse support, gap: true}
+  - {field: layout, label: Layout, gap: true}
+  - {field: layover, label: Modal layover, gap: true}
+  - {field: reset, label: Full reset, gap: true}
+
+# Key combinations that CLImit ignores.
+ignored-keys: [ctrl+b, ctrl+d, ctrl+f, ctrl+m, ctrl+w]
+
+# Map TUI action IDs to key combinations.
+shortcuts:
+  # Open Help.
+  help: ctrl+h
+
+  # Open workspace Options.
+  config: ctrl+o
+
+  # Show and copy the command for the active output.
+  command: ctrl+s
+
+  # Run all visible outputs.
+  run: ctrl+r
+
+  # Edit the focused input or output pane.
+  paneedit: ctrl+v
+
+  # Cycle through the configured layouts.
+  layout: ctrl+n
+
+  # Toggle the focused pane between maximized and normal size.
+  maximize: ctrl+x
+
+  # Clear the input and focus it.
+  clear: ctrl+l
+
+  # Wait for a digit to focus a pane.
+  pane: ctrl+p
+
+  # Insert a literal tab in the input.
+  tab: ctrl+t
+
+  # Save the session and exit.
+  quit: ctrl+q
+
+  # Suspend the terminal TUI.
+  suspend: ctrl+z
+
+# Text of the TUI Help pane. The profile replaces {last-pane-key} with the
+# highest output pane number selectable by a single digit.
+help: |-
+  Shortcut keys:
+    Ctrl-C - twice to quit
+    Ctrl-H - help pane
+    Ctrl-L - clear and focus INPUT pane
+    Ctrl-N - next layout configuration
+    Ctrl-O - option settings pane
+    Ctrl-P + 0   - focus INPUT pane
+    Ctrl-P + 1…{last-pane-key} - focus OUTPUT-# pane
+    Ctrl-Q - save and quit
+    Ctrl-R - recompile all visible outputs
+    Ctrl-S - show and copy the CLI command for the active output
+    Ctrl-T - insert a hard tab in INPUT
+    Ctrl-V - open pane in editor (default vim)
+    Ctrl-X - toggle max view for current pane
+    Ctrl-Z - suspend (fg to resume)
+
+  Readline keys in INPUT:
+    Ctrl-A - move to start of line
+    Ctrl-E - move to end of line
+    Ctrl-K - delete to end of line
+    Ctrl-U - delete to start of line
+
+  Tab / Shift-Tab - next / previous control
+  Enter / Space - activate control
+  PgUp / PgDown - scroll current pane
+  Esc - close menu or pane
+
+  Edit YAMLScript in INPUT.
+  Choose a compiler stage in each output to compare results.
+
+# Browser page, browser worker, and links used by the terminal TUI.
+site:
+  # Base URL used by the terminal TUI's Web and Share actions.
+  share-base-url: https://yamlscript.org/ys/
+
+  # Browser page title.
+  title: YAMLScript Compiler Explorer
+
+  # Accessible label for the browser terminal.
+  terminal-label: YAMLScript compiler
+
+  # Heading for the browser page's help dialog.
+  guide-title: YAMLScript Compiler Explorer
+
+  # Name used to connect the browser page to the application's WASM bridge.
+  bridge: ys
+
+  # Browser editor syntax mode and suffix for temporary editor files.
+  language: yaml
+
+  # Source repository link used by the application title.
+  repository-url: https://github.com/yaml/yamlscript
+
+  # Ctrl-key letters left to the browser or operating system.
+  reserved-keys: [c, n, q, v]
+
+  # Ctrl-key letters explicitly routed to the TUI by the browser frontend.
+  control-keys: [h, l, o, p, s, x]
+
+  # Ctrl-key letters whose help lines are omitted in the browser TUI.
+  hidden-help-keys: [c, n, q, t, v, z]
+
+  # Additional help text appended to the in-terminal Help pane in the browser.
+  help: Use the toolbar to change layout or open the editor.
+
+# Persistence and layout of saved session files.
+session:
+  # Default terminal session file, relative to the working directory.
+  file: .ys-tui.yaml
+
+# Ordered buttons rendered by the browser toolbar.
+# label is the accessible name and tooltip. key is the Ctrl-key letter sent
+# to the TUI. icon selects a browser icon. input-only limits visibility to
+# the input pane's editing context.
+toolbar:
+- {label: Options, key: o, icon: options}
+- {label: Next layout, key: n, icon: layout}
+- {label: Edit, key: v, icon: edit}
+- {label: Maximize, key: x, icon: maximize}
+- {label: Show CLI command, key: s, icon: command}

@@ -313,8 +313,16 @@ line1 line2:
 TUI := $(ROOT)/ys/tui
 
 tui: $(PLAYGROUND-RUNTIME-STAMP) $(GO) $(NODE)
-	cd $(TUI) && export CGO_ENABLED=0 GOWORK=off && \
+	set -e; workspace=$${CLIMIT_GOWORK:-off}; \
+	if [ "$$workspace" = off ] && [ -n "$(CLIMIT-LOCAL-DIR)" ]; then \
+	  workspace="$(abspath $(TUI)/.cache/web/go.work)"; \
+	  mkdir -p "$(TUI)/.cache/web"; \
+	  printf 'go 1.26.0\n\nuse (\n  "%s"\n  "%s"\n)\n' \
+	    "$(abspath $(TUI))" "$(abspath $(CLIMIT-LOCAL-DIR))" > "$$workspace.tmp"; \
+	  mv "$$workspace.tmp" "$$workspace"; \
+	fi; \
+	cd $(TUI) && export CGO_ENABLED=0 GOWORK="$$workspace" && \
 	  go mod download && \
 	  lib=$$(go list -m -f '{{.Dir}}' github.com/climit-cc/climit) && \
-	  mkdir -p .cache/web && cp "$$lib"/web/package*.json .cache/web && \
+	  mkdir -p .cache/web && cp -f "$$lib"/web/package*.json .cache/web && \
 	  npm_config_cache=$(LOCAL-CACHE)/npm npm ci --prefix .cache/web --ignore-scripts && node web/build.mjs
