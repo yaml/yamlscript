@@ -13,9 +13,9 @@ CLIMIT-LOCAL-DIR ?= $(patsubst %/go.mod,%,$(firstword $(wildcard \
   $(ROOT)/repos/climit/go.mod \
   $(if $(filter repos,$(notdir $(abspath $(ROOT)/..))),$(ROOT)/../climit/go.mod))))
 
-GLOAT-VERSION := 0.1.97
+# GLOAT-VERSION := 0.1.97
 include $(MAKES)/gloat.mk
-GLOJURE-VERSION := 0.7.25
+# GLOJURE-VERSION := 0.7.25
 include $(MAKES)/glojure.mk
 GO-VERSION := 1.24.0
 ifdef IS-MACOS
