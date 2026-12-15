@@ -8,7 +8,7 @@ ifneq ($(GLOAT-LOCAL-DIR),)
 GLOAT-DIR ?= $(GLOAT-LOCAL-DIR)
 endif
 
-# Use CLImit sources from a multi-repository development checkout.
+# Use CLImiT sources from a multi-repository development checkout.
 CLIMIT-LOCAL-DIR ?= $(patsubst %/go.mod,%,$(firstword $(wildcard \
   $(ROOT)/repos/climit/go.mod \
   $(if $(filter repos,$(notdir $(abspath $(ROOT)/..))),$(ROOT)/../climit/go.mod))))

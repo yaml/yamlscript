@@ -207,7 +207,7 @@ GLOAT-CLI-OUTPUT := $(CLI-BIN-GLOJURE)
 ifeq (,$(GLOAT-WASI-TARGET))
 TUI-DEPS-ENV := GLOAT_GLJDEPS=$(abspath tui/gljdeps.edn)
 ifneq ($(CLIMIT-LOCAL-DIR),)
-# Generate the module first so the local CLImit replacement can be added
+# Generate the module first so the local CLImiT replacement can be added
 # before the Go build.
 TUI-GO-DIR := $(ROOT)/.cache/ys-tui/native/cli-go
 GLOAT-CLI-OUTPUT := $(TUI-GO-DIR)/

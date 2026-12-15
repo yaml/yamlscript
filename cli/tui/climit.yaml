@@ -1,10 +1,10 @@
-# CLImit release that introduced this definition format.
+# CLImiT release that introduced this definition format.
 climit: v0.2.0
 
 # Application name displayed in the TUI and used as the session version key.
 title: ys
 
-# How CLImit reads CLI arguments and builds pane commands and previews.
+# How CLImiT reads CLI arguments and builds pane commands and previews.
 command:
   # Flag used to pass the pane width to the processor.
   width-flag: --internal-tui-width
@@ -82,7 +82,7 @@ panels:
   - {field: layover, label: Modal layover, gap: true}
   - {field: reset, label: Full reset, gap: true}
 
-# Key combinations that CLImit ignores.
+# Key combinations that CLImiT ignores.
 ignored-keys: [ctrl+b, ctrl+d, ctrl+f, ctrl+m, ctrl+w]
 
 # Map TUI action IDs to key combinations.
