@@ -31,7 +31,7 @@ perl -0pi -e \
   "$temporary/source/ys/v$api.cljc"
 
 prepare() {
-  make --no-print-directory -s -C "$root/ys" glojure-build-info \
+  make --no-print-directory -s -C "$root/cli" glojure-build-info \
     YS_VERSION="$test_version" YS-SOURCE="$temporary/source" \
     > "$temporary/runtime-info"
 }

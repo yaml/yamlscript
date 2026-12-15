@@ -1,13 +1,14 @@
-#! bash
+#!/usr/bin/env bash
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)
 
-BASE=$ROOT/ys
+BASE=$ROOT/cli
 
 export PYTHONPATH=$ROOT/python/lib
 
 export BPAN_ROOT=$BASE/.bpan
 
+# shellcheck source=/dev/null
 source "$BPAN_ROOT/test/init"
 
 YS_BIN_DIR=${YS_BIN_DIR:-$BASE/bin}

@@ -43,7 +43,7 @@ Override them with `glojure-dir=/path/to/glojure` and
 `gloat-dir=/path/to/gloat`.
 `GLOJURE_DIR` is also supported.
 
-The default GraalVM reference is `ys/bin/ys-VERSION-graalvm` in YAMLScript.
+The default GraalVM reference is `cli/bin/ys-VERSION-graalvm` in YAMLScript.
 Use `graalvm-bin=/path/to/ys-graalvm` to select another existing executable.
 Its version must match YAMLScript's version.
 Its hash and version are recorded; its source provenance is explicitly

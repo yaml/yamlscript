@@ -5,7 +5,7 @@ package main
 import (
 	"github.com/climit-cc/climit/browser"
 	"github.com/climit-cc/climit/profile"
-	tui "github.com/yaml/yamlscript/ys/tui"
+	tui "github.com/yaml/yamlscript/cli/tui"
 )
 
 func main() {

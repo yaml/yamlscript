@@ -147,7 +147,7 @@ def build_runtime(source, revision, ys, ys_revision, gloat, gloat_revision,
     print(f"Building Glojure {revision[:12]} (log: {log})", flush=True)
     commands = [
         [str(gloat / "bin/gloat"), "--glj-build"],
-        ["make", "-C", str(ys / "ys"), "-W", "gloat/src/yamlscript/cli.clj",
+        ["make", "-C", str(ys / "cli"), "-W", "gloat/src/yamlscript/cli.clj",
          "build", "YAMLSCRIPT_ENGINE=glojure", "GLOAT-ENGINE=glj",
          f"GLOAT-DIR={gloat}",
          f"CLI-BIN-GLOJURE={binary}"],
@@ -317,7 +317,7 @@ def compare(args, ys_live, cache):
     new_revision = commit(glj_live, args.new)
     version = re.search(r"(?m)^  v0:\s*(\S+)",
                         run(["git", "-C", str(ys_live), "show", "HEAD:Meta"]))[1]
-    oracle = (args.graalvm_bin or ys_live / f"ys/bin/ys-{version}-graalvm").resolve()
+    oracle = (args.graalvm_bin or ys_live / f"cli/bin/ys-{version}-graalvm").resolve()
     if not oracle.is_file() or not os.access(oracle, os.X_OK):
         raise SpeedError(f"GraalVM executable not found: {oracle}; "
                          "set graalvm-bin=/path/to/ys-graalvm")

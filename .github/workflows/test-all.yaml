@@ -61,7 +61,7 @@ jobs:
 
     - name: Build Glojure artifacts
       run: |
-        make -C ys build
+        make -C cli build
         make -C libys build
 
     - name: Smoke test CLI
@@ -73,6 +73,6 @@ jobs:
         if [[ $version == *-* ]]; then
           export YS_USE_UNSTABLE_VERSION=$version
         fi
-        ys/bin/ys-$version.exe --version
-        result=$(printf 'a: 1\n' | ys/bin/ys-$version.exe --load)
+        cli/bin/ys-$version.exe --version
+        result=$(printf 'a: 1\n' | cli/bin/ys-$version.exe --load)
         [[ "$result" == '{"a":1}' ]]

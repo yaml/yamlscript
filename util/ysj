@@ -41,9 +41,9 @@ install-ys-v0() (
   JAVA_HOME=$(make -C "$root/core" env | grep ^JAVA_HOME= | cut -d= -f2)
   export JAVA_HOME
   export PATH=$JAVA_HOME/bin:$PATH
-  root_ys=$root/ys
+  cli_dir=$root/cli
   jar=yamlscript.cli-$libys_version-SNAPSHOT-standalone.jar
-  make -s --no-print-directory -C "$root_ys" jar >/dev/null
+  make -s --no-print-directory -C "$cli_dir" jar >/dev/null
 
   # Detect a code target compile: -T bb, --to=clj, -cT jolt, etc.
   to_target=''
@@ -70,5 +70,5 @@ install-ys-v0() (
     exit 1
   fi
 
-  java -jar "$root_ys/target/uberjar/$jar" "$@"
+  java -jar "$cli_dir/target/uberjar/$jar" "$@"
 )

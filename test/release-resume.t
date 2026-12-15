@@ -301,7 +301,7 @@ subtest 'installed snapshot testing never rebuilds or bootstraps' => sub {
     make_path("$path/core", "$path/bin");
     write_file("$path/bin/ys", 'installed binary');
     write_file("$path/lein", 'installed Leiningen');
-    my ($target) = read_file('ys/Makefile') =~
+    my ($target) = read_file('cli/Makefile') =~
         /(^ifdef[ ]YS_RELEASE_USE_INSTALLED_YS\n
           SNAPSHOT-TEST-DEPS.*?)(?=^test-unit:)/msx;
     defined $target or die 'Cannot find snapshot target';

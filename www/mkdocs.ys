@@ -44,7 +44,7 @@ nav:
 - About YS: about.md
 - Using YS:: load('config/use.yaml')
 - Playground: play.md
-- Compiler Explorer: /ys/
+- CLI TUI: /tui/
 - Documentation:: load('config/doc.yaml')
 - Blog:
   - blog: blog/index.md

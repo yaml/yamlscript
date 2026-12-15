@@ -1,4 +1,4 @@
-module github.com/yaml/yamlscript/ys/tui
+module github.com/yaml/yamlscript/cli/tui
 
 go 1.26.0
 

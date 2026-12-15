@@ -41,7 +41,7 @@ Here are some ways you can contribute:
     * [YS Compiler/Core Tests](
       https://github.com/yaml/yamlscript/tree/main/core/test/yamlscript)
     * [YS Runtime Tests](
-      https://github.com/yaml/yamlscript/tree/main/ys/test)
+      https://github.com/yaml/yamlscript/tree/main/cli/test)
 
 
 <!-- copilot says:

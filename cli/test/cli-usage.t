@@ -67,7 +67,7 @@ test::
   want:: "YS (YAMLScript) $VERSION"
 
 - cmnd: ys --help
-  have: '--tui                Open the interactive compiler explorer (default with no args)'
+  have: '--tui                Open the CLI TUI (default with no args)'
 
 - cmnd: ys --file missing-tui-input.ys --tui
   what: err
@@ -250,13 +250,13 @@ test::
     bash -c 'printf "%s\n" "!ys-0" "use:"
     "  ys::fs: :as fs" "  ys::str: :as str"
     "say: str/upper-case(fs/basename(CWD))" | ys -'
-  want: YS
+  want: CLI
 
 - name: Scalar short names create aliases
   cmnd: >-
     ys -e 'use: fs str'
     -e 'say: str/upper-case(fs/basename(CWD))'
-  want: YS
+  want: CLI
 
 - name: Scalar short names load all aliases
   cmnd: >-
@@ -391,11 +391,11 @@ test::
   want: '{"x":123}'
 
 - name: Load empty file
-  cmnd:: "ys -l $QROOT/ys/test/empty-file"
+  cmnd:: "ys -l $QROOT/cli/test/empty-file"
   want: ''
 
 - name: Load comment-only file
-  cmnd:: "ys -l $QROOT/ys/test/comment-only.yaml"
+  cmnd:: "ys -l $QROOT/cli/test/comment-only.yaml"
   want: ''
 
 - name: Load empty stdin
@@ -414,12 +414,12 @@ test::
   what: err
   want: 'Error: Options --print and --compile are mutually exclusive.'
 
-- name: ys ys/test/hello.ys
-  cmnd:: "ys $QROOT/ys/test/hello.ys"
+- name: ys cli/test/hello.ys
+  cmnd:: "ys $QROOT/cli/test/hello.ys"
   want: Hello
 
-- name: ys --load ys/test/hello.ys
-  cmnd:: "ys --load $QROOT/ys/test/hello.ys"
+- name: ys --load cli/test/hello.ys
+  cmnd:: "ys --load $QROOT/cli/test/hello.ys"
   want: |
     Hello
     12345
@@ -458,9 +458,9 @@ test::
   want: |
     (0 1 2 3 4)
 
-- name: ys --compile ys/test/hello.ys
+- name: ys --compile cli/test/hello.ys
   cmnd:: |-
-    ys --compile $QROOT/ys/test/hello.ys
+    ys --compile $QROOT/cli/test/hello.ys
   want: |
     (say "Hello")
     (identity 12345)
@@ -483,9 +483,9 @@ test::
     (say "Hello, World!")
     (identity 12345)
 
-- name: ys -Y ys/test/loader.ys
+- name: ys -Y cli/test/loader.ys
   cmnd:: |-
-    ys -Y $QROOT/ys/test/loader.ys
+    ys -Y $QROOT/cli/test/loader.ys
   want: |
     foo: This is a string
     bar:

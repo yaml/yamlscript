@@ -108,25 +108,25 @@ if [[ -z "$libys_dir" ]]; then
   exit 1
 fi
 
-mkdir -p ys/bin ys/target/uberjar libys/lib libys/target
+mkdir -p cli/bin cli/target/uberjar libys/lib libys/target
 mkdir -p "$(dirname "$core_installed")"
 
-cp -pP "$ys_dir"/ys* ys/bin/
-if [[ -f ys/bin/ys.exe && ! -f ys/bin/ys-$api.exe ]]; then
-  cp -p ys/bin/ys.exe "ys/bin/ys-$api.exe"
+cp -pP "$ys_dir"/ys* cli/bin/
+if [[ -f cli/bin/ys.exe && ! -f cli/bin/ys-$api.exe ]]; then
+  cp -p cli/bin/ys.exe "cli/bin/ys-$api.exe"
 fi
 cp -pP "$libys_dir"/libys* libys/lib/
 cp -pP "$libys_dir"/*.h libys/lib/
 cp -p "$ys_jar" \
-  "ys/target/uberjar/yamlscript.cli-$core_version-SNAPSHOT-standalone.jar"
+  "cli/target/uberjar/yamlscript.cli-$core_version-SNAPSHOT-standalone.jar"
 cp -p "$libys_jar" "libys/target/libys-$core_version-standalone.jar"
 touch "$core_installed"
 
-chmod +x ys/bin/ys-* 2>/dev/null || true
-find ys/bin ys/target/uberjar libys/lib libys/target -type f \
+chmod +x cli/bin/ys-* 2>/dev/null || true
+find cli/bin cli/target/uberjar libys/lib libys/target -type f \
   -exec touch {} +
 
 echo "Installed release artifacts:"
-ls -lh ys/bin/ys-* libys/lib/libys*
-ls -lh ys/target/uberjar/*.jar libys/target/*.jar
+ls -lh cli/bin/ys-* libys/lib/libys*
+ls -lh cli/target/uberjar/*.jar libys/target/*.jar
 ls -lh "$core_installed"

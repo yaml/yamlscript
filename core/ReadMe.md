@@ -71,7 +71,7 @@ The earlier experiment is preserved on `parent-references-runtime-cycles`.
   Run with `make test v=1` for verbose output.
   Run with `w=1` to show reflection warnings.
 
-* `make -C ../ys test-snapshots`
+* `make -C ../cli test-snapshots`
 
   This runs the shared snapshot fixtures on the JVM and rebuilt native CLI.
   JVM validation uses the shared `org.yamlstar/snakeyaml-engine` dependency

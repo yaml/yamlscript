@@ -7,7 +7,7 @@ include $(MAKES)/java.mk
 endif
 include $(MAKES)/maven.mk
 ifeq ($(OS-NAME),windows)
-YS ?= $(ROOT)/ys/bin/ys-$(YS_VERSION).exe
+YS ?= $(ROOT)/cli/bin/ys-$(YS_VERSION).exe
 else
 ifndef YS
 include $(MAKES)/yamlscript.mk
@@ -26,7 +26,7 @@ YS-INSTALL-URL := https://in-1.cc
 
 unexport YS_FORMATTER
 
-override PATH := $(ROOT)/util:$(ROOT)/ys/bin:$(LOCAL-BIN):$(PATH)
+override PATH := $(ROOT)/util:$(ROOT)/cli/bin:$(LOCAL-BIN):$(PATH)
 
 export YAMLSCRIPT_ROOT ?= $(ROOT)
 

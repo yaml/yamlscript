@@ -159,16 +159,16 @@ help: |-
 # Browser page, browser worker, and links used by the terminal TUI.
 site:
   # Base URL used by the terminal TUI's Web and Share actions.
-  share-base-url: https://yamlscript.org/ys/
+  share-base-url: https://yamlscript.org/tui/
 
   # Browser page title.
-  title: YAMLScript Compiler Explorer
+  title: YAMLScript CLI TUI
 
   # Accessible label for the browser terminal.
   terminal-label: YAMLScript compiler
 
   # Heading for the browser page's help dialog.
-  guide-title: YAMLScript Compiler Explorer
+  guide-title: YAMLScript CLI TUI
 
   # Name used to connect the browser page to the application's WASM bridge.
   bridge: ys

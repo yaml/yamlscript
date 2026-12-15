@@ -107,8 +107,8 @@ See https://yamlscript.org/doc/run-ys for more information.
   ) &> "$tty"
 
 # # XXX - Temporary testing hack
-# [[ -e ~ingy/src/yamlscript/ys/bin/ys ]] &&
-#   cp ~ingy/src/yamlscript/ys/bin/ys* "$bin/"
+# [[ -e ~ingy/src/yamlscript/cli/bin/ys ]] &&
+#   cp ~ingy/src/yamlscript/cli/bin/ys* "$bin/"
 
   [[ $(command -v "ys-$version") == "$ysbin" ]] ||
     die "Something went wrong"

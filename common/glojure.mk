@@ -21,7 +21,7 @@ GO-VERSION := 1.24.0
 ifdef IS-MACOS
 GO-VERSION := 1.25.7
 endif
-ifneq ($(filter ys www,$(notdir $(CURDIR))),)
+ifneq ($(filter cli www,$(notdir $(CURDIR))),)
 GO-VERSION := 1.26.0
 endif
 include $(MAKES)/go.mk

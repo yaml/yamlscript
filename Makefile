@@ -113,7 +113,7 @@ DIRS := \
     core \
     libys \
     $(BINDINGS) \
-    ys \
+    cli \
 
 BUILD-DIRS := \
     libys \
@@ -142,11 +142,11 @@ BUILD-DIRS := \
     scala \
     swift \
     zig \
-    ys \
+    cli \
 
 INSTALL-DIRS := \
     libys \
-    ys \
+    cli \
 
 BUILD := $(BUILD-DIRS:%=build-%)
 BUILD-DOC := $(BINDINGS:%=build-doc-%)
@@ -205,7 +205,7 @@ YS-JAR-RELEASE := yamlscript.cli-$(YS_VERSION)-standalone.jar
 # released under the track's version:
 LYS-JAR-PATH := libys/target/libys-$(CORE_VERSION)-standalone.jar
 YS-JAR-PATH := \
-    ys/target/uberjar/yamlscript.cli-$(CORE_VERSION)-SNAPSHOT-standalone.jar
+    cli/target/uberjar/yamlscript.cli-$(CORE_VERSION)-SNAPSHOT-standalone.jar
 
 # The m2 jars bundled into the ys release package so that `make install`
 # can place them in the user's ~/.m2 for java free `ys -c --deps=+bb`:
@@ -297,10 +297,10 @@ build:: $(BUILD)
 build-%: %
 	$(MAKE) -C $< build
 
-# Per track builds: make build-ys-1 is make build-ys api=1.
+# Per track builds: make build-cli-1 is make build-cli api=1.
 TRACKS := 0 1
-$(TRACKS:%=build-ys-%): build-ys-%:
-	$(MAKE) build-ys api=$*
+$(TRACKS:%=build-cli-%): build-cli-%:
+	$(MAKE) build-cli api=$*
 $(TRACKS:%=build-libys-%): build-libys-%:
 	$(MAKE) build-libys api=$*
 
@@ -328,16 +328,16 @@ test-core:
 	@echo "=== Testing 'core' ==="
 	@echo
 	$(TIME) $(MAKE) -C core test v=$v
-test-ys:
+test-cli:
 	@echo
-	@echo "=== Testing 'ys' ==="
+	@echo "=== Testing the ys CLI ==="
 	@echo
-	$(TIME) $(MAKE) -C ys test v=$v GRAALVM-O=b
+	$(TIME) $(MAKE) -C cli test v=$v GRAALVM-O=b
 test-ysj:
 	@echo
-	@echo "=== Testing 'ys' with 'util/ysj' ==="
+	@echo "=== Testing the ys CLI with 'util/ysj' ==="
 	@echo
-	$(TIME) $(MAKE) -C ys test-ysj v=$v
+	$(TIME) $(MAKE) -C cli test-ysj v=$v
 test-%: %
 	@echo
 	@echo "=== Testing '$<' ==="
@@ -345,7 +345,7 @@ test-%: %
 	$(TIME) $(MAKE) -C $< test v=$v GRAALVM-O=b
 test-unit:
 	$(TIME) $(MAKE) -C core test v=$v
-	$(TIME) $(MAKE) -C ys test v=$v
+	$(TIME) $(MAKE) -C cli test v=$v
 test-bindings: $(TEST-BINDINGS)
 
 serve: serve-www
@@ -426,13 +426,13 @@ _release-yamlscript: $(YS) $(GH)
 release-assets: $(RELEASE-ASSETS)
 	release-assets $^
 
-release-build: release-build-ys release-build-libys
+release-build: release-build-cli release-build-libys
 
-release-build-ys: $(YS-RELEASE)
+release-build-cli: $(YS-RELEASE)
 
 release-build-libys: $(if $(CROSS_CC_TARGET),$(ZIG)) $(LYS-RELEASE)
 
-release-stage-jars: release-build-ys jars
+release-stage-jars: release-build-cli jars
 	$(RM) -r $(RELEASE-JAR-DIR)
 	mkdir -p $(RELEASE-JAR-DIR)/m2/repository/org/yamlscript/$(YS-NS) \
 	  $(RELEASE-JAR-DIR)/m2/repository/org/clojure/data.json
@@ -845,27 +845,27 @@ jars: $(JAR-ASSETS)
 
 $(YS-RELEASE): \
   $(RELEASE-YS-NAME) \
-  build-ys \
+  build-cli \
   common/install.mk
 	$(RM) -r $<
 	mkdir -p $<
-	cp -p $(CLI-BIN:%=ys/%) $</
+	cp -p $(CLI-BIN:%=cli/%) $</
 ifeq (,$(findstring wasm,$(RELEASE_PLATFORM)))
 ifneq (,$(findstring windows,$(RELEASE_PLATFORM)))
-	cp -p $(CLI-BIN:%=ys/%) $</ys-$(YS_API_VERSION).exe
-	cp -p $(CLI-BIN:%=ys/%) $</ys.exe
+	cp -p $(CLI-BIN:%=cli/%) $</ys-$(YS_API_VERSION).exe
+	cp -p $(CLI-BIN:%=cli/%) $</ys.exe
 else
 	ln -fs $(notdir $(CLI-BIN)) $</ys-$(YS_API_VERSION)
 	ln -fs $(notdir $(CLI-BIN)) $</ys
 endif
 else
-	cp -p $(CLI-BIN:%=ys/%) $</ys.wasm
+	cp -p $(CLI-BIN:%=cli/%) $</ys.wasm
 endif
 	$(install-mk)
 ifeq (,$(findstring windows,$(RELEASE_PLATFORM)))
 ifeq (,$(findstring wasm,$(RELEASE_PLATFORM)))
 ifndef RELEASE_M2_SOURCE
-	$(MAKE) -C v$(YS_API_VERSION) install YS=$(abspath ys/$(CLI-BIN))
+	$(MAKE) -C v$(YS_API_VERSION) install YS=$(abspath cli/$(CLI-BIN))
 endif
 	mkdir -p $</m2/repository/org/yamlscript/$(YS-NS) \
 	  $</m2/repository/org/clojure/data.json
@@ -913,7 +913,7 @@ else
 endif
 endif
 
-$(RELEASE-YS-NAME): build-ys
+$(RELEASE-YS-NAME): build-cli
 
 $(RELEASE-LYS-NAME): build-libys
 
@@ -927,7 +927,7 @@ $(LYS-JAR-PATH):
 	$(MAKE) -C libys jar
 
 $(YS-JAR-PATH):
-	$(MAKE) -C ys jar
+	$(MAKE) -C cli jar
 
 delete-tag:
 	-git tag --delete $(YS_VERSION)
@@ -946,7 +946,7 @@ $(CLEAN):
 clean:: $(CLEAN)
 	$(RM) -r $(MAVEN-REPOSITORY)/yamlscript
 	$(RM) -r $(MAVEN-REPOSITORY)/org/yamlscript
-	$(RM) -r libys/lib ys/bin
+	$(RM) -r libys/lib cli/bin
 	$(RM) -r libys-0* ys-0*
 	$(RM) -r yamlscript.cli-*.jar
 	$(RM) -r sample/advent/hearsay-rust/target/

@@ -8,10 +8,10 @@ foo: bar
 two
 
 
-## Interactive compiler explorer
+## CLI TUI
 
 Run `ys` with no arguments (equivalent to `ys --tui`) or open
-[the browser explorer](https://yamlscript.org/ys/).
+[the browser CLI TUI](https://yamlscript.org/tui/).
 The input is a YAMLScript file, so include its mode tag just as you would
 when running `ys -c example.ys`.
 New sessions open Parse, Resolve, Build, and Compiled Clojure.

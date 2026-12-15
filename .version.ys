@@ -109,9 +109,9 @@ v0:
     - ai/claude/ys-skill/skills/yamlscript/SKILL.md
     - ai/codex/.agents/skills/yamlscript/SKILL.md
     - blog/2023-12-07.md
-    - ys/test/cli-usage.t
-    - ys/test/yamlscript/util_test.clj
-    - ys/src/yamlscript/util/install.clj
+    - cli/test/cli-usage.t
+    - cli/test/yamlscript/util_test.clj
+    - cli/src/yamlscript/util/install.clj
 
 # The internal ys (the one that runs this bump) must be a published
 # release, so it moves to the version being replaced, not the new one.
@@ -134,13 +134,13 @@ v0:
     - libys/deps.edn
     - libys/project.clj
     - v0/project.clj
-    - ys/deps.edn
-    - ys/project.clj
+    - cli/deps.edn
+    - cli/project.clj
 
   - regx:: "(yamlscript\/core.*)${vp}(.*)"
     file:
     - libys/project.clj
-    - ys/project.clj
+    - cli/project.clj
 
   - regx:: "(YS.*)${vp}(.*)"
     file:
@@ -194,7 +194,7 @@ v1:
   - regx:: "()${vp}()"
     file:
     - core/lib/ys/v1.cljc
-    - ys/src/yamlscript/util/install.clj
+    - cli/src/yamlscript/util/install.clj
 
 - vers:: v-new
   bump:

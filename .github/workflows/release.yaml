@@ -502,7 +502,10 @@ jobs:
         make release-build release-stage-jars
 
     - name: Verify pinned runtime build inputs
-      run: make -C ys test-glojure-build-inputs
+      run: |
+        cli_dir=ys
+        if [[ -f cli/Makefile ]]; then cli_dir=cli; fi
+        make -C "$cli_dir" test-glojure-build-inputs
 
     - name: List release archives
       run: ls -lh ys-*.tar.xz libys-*.tar.xz *.jar release-jars
@@ -557,7 +560,9 @@ jobs:
 
     - name: Build release archives
       run: |
-        make release-build-ys \
+        cli_dir=ys
+        if [[ -f cli/Makefile ]]; then cli_dir=cli; fi
+        make "release-build-$cli_dir" \
           GLOAT_PLATFORM=linux/arm64 \
           RELEASE_PLATFORM=linux-aarch64 \
           RELEASE_M2_SOURCE="$PWD/linux-artifacts/release-jars/m2/repository"
@@ -688,7 +693,9 @@ jobs:
 
     - name: Build release archives
       run: |
-        make release-build-ys \
+        cli_dir=ys
+        if [[ -f cli/Makefile ]]; then cli_dir=cli; fi
+        make "release-build-$cli_dir" \
           GLOAT_PLATFORM=windows/amd64 \
           RELEASE_PLATFORM=windows-x64 \
           RELEASE_M2_SOURCE="$PWD/linux-artifacts/release-jars/m2/repository"
@@ -737,7 +744,9 @@ jobs:
 
     - name: Build release archives
       run: |
-        make release-build-ys \
+        cli_dir=ys
+        if [[ -f cli/Makefile ]]; then cli_dir=cli; fi
+        make "release-build-$cli_dir" \
           GLOAT_PLATFORM=darwin/amd64 \
           RELEASE_PLATFORM=macos-x64 \
           RELEASE_M2_SOURCE="$PWD/linux-artifacts/release-jars/m2/repository"
@@ -910,7 +919,9 @@ jobs:
 
     - name: Build CLI archive
       run: |
-        make release-build-ys \
+        cli_dir=ys
+        if [[ -f cli/Makefile ]]; then cli_dir=cli; fi
+        make "release-build-$cli_dir" \
           GLOAT_PLATFORM="${{ matrix.gloat_platform }}" \
           RELEASE_PLATFORM="${{ matrix.platform }}" \
           RELEASE_M2_SOURCE="$PWD/linux-artifacts/release-jars/m2/repository"
@@ -1904,7 +1915,9 @@ jobs:
           echo "ERROR: HOMEBREW_TAP_SSH_KEY secret is not set"
           exit 1
         fi
-        make release-homebrew v="$VERSION" YS="$PWD/ys/bin/ys-$VERSION"
+        cli_dir=ys
+        if [[ -f cli/Makefile ]]; then cli_dir=cli; fi
+        make release-homebrew v="$VERSION" YS="$PWD/$cli_dir/bin/ys-$VERSION"
 
   publish-bindings:
     name: Publish language bindings
@@ -2071,7 +2084,9 @@ jobs:
       run: |
         export clojars_username="$CLOJARS_USERNAME"
         export clojars_password="$CLOJARS_PASSWORD"
-        make release-bindings v="$VERSION" YS="$PWD/ys/bin/ys-$VERSION"
+        cli_dir=ys
+        if [[ -f cli/Makefile ]]; then cli_dir=cli; fi
+        make release-bindings v="$VERSION" YS="$PWD/$cli_dir/bin/ys-$VERSION"
 
   publish-website:
     name: Publish website

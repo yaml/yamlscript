@@ -7,7 +7,7 @@ runs ?= 11
 warmups ?= 2
 case-timeout ?= 60
 speed-cache ?= $(ROOT)/.cache/speed-diff
-graalvm-bin ?= $(ROOT)/ys/$(CLI-BIN-GRAALVM)
+graalvm-bin ?= $(ROOT)/cli/$(CLI-BIN-GRAALVM)
 
 speed-diff: $(PYTHON)
 	$(PYTHON) $(ROOT)/util/speed-diff.py \

@@ -467,8 +467,8 @@ The prefix restriction applies only when Gloat needs installation.
 Gloat manages build dependencies; shared-library and header cross-compilation
 also require the target C toolchain.
 
-For development, `make -C ys test-compile` runs the compiler wrapper tests.
-`make -C ys test-compile-real` also builds real artifacts, calls the shared
+For development, `make -C cli test-compile` runs the compiler wrapper tests.
+`make -C cli test-compile-real` also builds real artifacts, calls the shared
 library, checks cross-compilation, and runs browser-target Wasm under Node
 and WASI under Wasmtime.
 Makes provisions the test tools.

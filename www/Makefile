@@ -310,7 +310,7 @@ line1 line2:
 	@echo =======================================================================
 
 # Build the standalone terminal page into the MkDocs source tree.
-TUI := $(ROOT)/ys/tui
+TUI := $(ROOT)/cli/tui
 
 tui: $(PLAYGROUND-RUNTIME-STAMP) $(GO) $(NODE)
 	set -e; workspace=$${CLIMIT_GOWORK:-off}; \

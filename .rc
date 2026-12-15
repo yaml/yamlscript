@@ -23,8 +23,8 @@ export \
 
 +ys() (
   set -x
-  make -C $YAMLSCRIPT_ROOT/ys jar
-  java -jar $YAMLSCRIPT_ROOT/ys/target/uberjar/yamlscript.cli-*-SNAPSHOT-standalone.jar "$@"
+  make -C "$YAMLSCRIPT_ROOT/cli" jar
+  java -jar "$YAMLSCRIPT_ROOT"/cli/target/uberjar/yamlscript.cli-*-SNAPSHOT-standalone.jar "$@"
 )
 
 test-ys-string() (

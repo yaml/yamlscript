@@ -626,7 +626,7 @@ test("homepage introduction and navigation are concise", () => {
   );
   assert.match(
     mkdocs,
-    /- Playground: play\.md\n- Compiler Explorer: \/ys\/\n- Documentation:/,
+    /- Playground: play\.md\n- CLI TUI: \/tui\/\n- Documentation:/,
   );
   assert.match(
     themeCss,

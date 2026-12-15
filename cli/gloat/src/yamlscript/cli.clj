@@ -50,7 +50,7 @@
     "      --install            Install the libys shared library\n"
     "      --upgrade            Upgrade ys and libys\n"
     "      --install-m2         Install the ys.v0 jars into ~/.m2\n\n"
-    "      --tui                Open the interactive compiler explorer (default with no args)\n"
+    "      --tui                Open the CLI TUI (default with no args)\n"
     "      --version            Print version and exit\n"
     "  -h, --help               Print this help and exit"))
 
@@ -601,7 +601,7 @@
       (let [{:keys [file expressions]} (input-selection opts)]
         (when (or (seq expressions)
                   (> (count (:arguments opts)) (if (:file opts) 0 1)))
-          (die "The compiler explorer accepts one input file."))
+          (die "The CLI TUI accepts one input file."))
         (let [error (github.com:yaml:yamlscript:internal:goyamlparser.StartCompilerTUI
                      (or file ""))]
           (when (seq error) (die error))))

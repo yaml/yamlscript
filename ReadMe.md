@@ -282,10 +282,10 @@ This automatically includes the version bump performed by `make release` and
 does not require publishing the new `ys.v0` JAR before building the release.
 
 ```bash
-make -C ys build
+make -C cli build
 make -C libys build
-make -C ys glojure-build-info
-make -C ys test-glojure-build-inputs
+make -C cli glojure-build-info
+make -C cli test-glojure-build-inputs
 ```
 
 The runtime cache includes its source revision, YAMLScript version, and
