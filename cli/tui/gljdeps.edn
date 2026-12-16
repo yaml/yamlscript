@@ -1,1 +1,1 @@
-{:deps {github.com:climit-cc:climit {:mvn/version "v0.2.2"}}}
+{:deps {github.com:climit-cc:climit {:mvn/version "v0.2.3"}}}
