@@ -129,7 +129,7 @@ help: |-
   Shortcut keys:
     Ctrl-C - twice to quit
     Ctrl-H - help pane
-    Ctrl-L - clear and focus INPUT pane
+    Ctrl-L - focus input, press again before the notice fades to clear
     Ctrl-N - next layout configuration
     Ctrl-O - option settings pane
     Ctrl-P + 0   - focus INPUT pane
