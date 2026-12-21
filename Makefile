@@ -973,6 +973,7 @@ distclean:: DISTCLEAN-RUN := distclean
 distclean::
 	$(RM) -r bin/ lib/ website/
 	$(RM) -r .calva/ .clj-kondo/.cache .lsp/
+	$(RM) .ys-tui.yaml
 	$(RM) -r $(ROOT)/.cache/
 distclean-%: %
 	$(MAKE) -C $< distclean

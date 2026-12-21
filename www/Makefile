@@ -201,7 +201,7 @@ clean::
 	$(RM) src/index.md src/play.md src/faq.md
 	$(RM) $(CONFIG) sample $T material
 	$(RM) $(GO-YAML-GENERATED-STAMP)
-	$(RM) -r site src/doc src/blog/posts .cache
+	$(RM) -r site src/doc src/blog/posts src/tui src/ys .cache
 	$(RM) -r python/__pycache__
 
 realclean:: clean

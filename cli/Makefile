@@ -154,6 +154,9 @@ clean::
 realclean::
 	$(RM) -r bin lib $(BPAN-LOCAL)
 
+distclean::
+	$(RM) -r tui/.cache/
+
 $(BPAN-LOCAL):
 	git clone --depth=1 $(BPAN-REPO-URL) $@
 
