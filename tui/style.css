@@ -1,0 +1,106 @@
+:root { --page: #240d20; --text: #eee; --icon: #c6b8c2; --accent: #00d7ff; --hover: #44303e; --pressed: #50394a; --border: #776272; --control: #33242f; --status: #ffdc66; --panel: #241a22; --editor: #21111f; --muted: #a899a4; --divider: #594350; --error: #ff9d9d; }
+html[data-theme="light"] { color-scheme: light;
+  --page: #faf7f9; --text: #241a22; --icon: #574651; --accent: #00677f;
+  --hover: #e3dbe1; --pressed: #d4c8d1; --border: #998591;
+  --control: #f0e9ee; --status: #785600; --panel: #fff;
+  --editor: #fff; --muted: #71616c; --divider: #d4c8d1; --error: #b32636;
+}
+:root { color-scheme: dark; font: 14px system-ui, sans-serif; background: var(--page); color: var(--text); }
+* { box-sizing: border-box; }
+html { height: 100%; overflow: hidden; }
+body { position: fixed; top: var(--viewport-top, 0px); left: 0; width: 100%; margin: 0; height: 100vh; height: var(--viewport-height, 100dvh); display: flex; flex-direction: column; overflow: hidden; }
+header { position: relative; flex-shrink: 0; display: flex; align-items: center; gap: .5rem; padding: 4px 6px; flex-wrap: wrap; }
+header nav, .nav-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+header nav { gap: 8px; }
+.climit-brand { position: absolute; top: 7px; right: 6px; padding: .3rem; font-weight: 700; }
+.climit-brand, .about-links a { color: var(--accent); }
+.climit-brand:focus-visible, .about-links a:focus-visible { outline: 2px solid var(--accent); }
+.icon-button { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 5px; color: var(--icon); }
+.icon-button:hover { color: var(--accent); background: var(--hover); border-color: var(--accent); }
+.icon-button:active { background: var(--pressed); }
+.icon-button[hidden], #status:empty { display: none; }
+button, select { font: inherit; border: 1px solid var(--border); border-radius: 3px; padding: .3rem .6rem; background: var(--control); color: var(--text); }
+button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); }
+button { cursor: pointer; }
+#status { color: var(--status); flex: 1; padding-right: 3.75rem; }
+#terminal { flex: 1; min-height: 0; padding: 4px; }
+.xterm { height: 100%; }
+.xterm-screen.clickable { cursor: pointer; }
+.xterm .xterm-viewport { scrollbar-width: none; }
+.xterm .xterm-viewport::-webkit-scrollbar { display: none; }
+dialog { width: min(95vw, 1200px); background: var(--panel); color: var(--text); border: 1px solid var(--accent); }
+dialog::backdrop { background: #000a; }
+h2 { font-size: 1.1rem; margin: 0 0 .75rem; }
+#editor { height: 65vh; }
+.cm-editor { height: 100%; background: var(--editor); color: var(--text); }
+.cm-scroller { overflow: auto; }
+.cm-editor .cm-gutters { background: var(--panel); color: var(--muted); border-right: 1px solid var(--divider); }
+footer { display: flex; justify-content: flex-end; gap: .5rem; margin-top: .5rem; }
+[role=alert] { color: var(--error); white-space: pre-wrap; }
+
+#help-dialog { width: min(90vw, 780px); max-height: 85vh; padding: 0; overflow: hidden; }
+.help-heading { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.25rem; border-bottom: 1px solid var(--divider); }
+.help-heading h2 { margin: 0; font-size: 1.2rem; }
+.help-content { max-height: calc(85vh - 76px); overflow-y: auto; padding: 0 1.25rem 1rem; line-height: 1.6; }
+.help-content h3 { color: var(--accent); margin: 1.25rem 0 .4rem; font-size: 1rem; }
+.help-content li { margin: .4rem 0; }
+.help-content kbd, .help-content code { font-family: monospace; background: var(--control); padding: .1rem .25rem; border-radius: 3px; }
+.help-content pre { background: var(--control); padding: .75rem 1rem; border-radius: 3px; overflow-x: auto; }
+.help-content pre code { display: block; padding: 0; }
+.help-shortcuts { display: grid; grid-template-columns: max-content 1fr; gap: .4rem 1rem; }
+.help-shortcuts dt { font-family: monospace; }
+.help-shortcuts dd { margin: 0; }
+
+.editor-heading { display: flex; align-items: center; gap: .5rem; margin-bottom: .75rem; }
+.editor-actions { display: flex; gap: .5rem; margin-left: auto; }
+.editor-heading h2 { margin: 0; }
+
+
+@media (max-width: 600px) and (orientation: portrait), (max-width: 1000px) and (max-height: 600px) and (orientation: landscape) {
+  #help-dialog { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; }
+  .help-content { max-height: calc(100dvh - 76px); }
+}
+
+#menu-trigger { position: fixed; z-index: 1; padding: 0; border: 0; background: transparent; }
+#menu-trigger:hover { border-bottom: 1px solid var(--accent); }
+#about-dialog { width: min(90vw, 34rem); padding: 1.25rem; max-height: 85dvh; }
+.about-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.about-heading h2 { margin: .25rem 0 0; overflow-wrap: anywhere; }
+.about-heading form { margin-inline-start: auto; }
+#about-description { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+#about-description a { color: var(--accent); }
+.about-links { display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; }
+.about-links[hidden] { display: none; }
+
+.cm-hardTab { position: relative; }
+.cm-hardTab::before { content: "⟶"; position: absolute; left: 0; pointer-events: none; color: var(--muted); }
+
+/* Mobile keyboards must not pan toward xterm's off-screen terminal cursor. */
+@media (pointer: coarse) {
+  .xterm .xterm-helper-textarea {
+    position: fixed !important;
+    top: var(--terminal-input-top, 0px) !important;
+    left: var(--terminal-input-left, 0px) !important;
+    width: 1px !important;
+    height: 16px !important;
+    line-height: 16px !important;
+    font-size: 16px !important;
+  }
+}
+
+#insert-tab { margin-left: 8px; }
+#insert-tab[hidden] { display: none; }
+
+@media (max-width: 350px) {
+  header nav { max-width: calc(100% - 3.75rem); }
+}
+
+#main-menu { position: fixed; z-index: 2; min-width: 9rem; background: var(--panel);
+  border: 1px solid var(--accent); padding: 3px; }
+#main-menu button { display: block; width: 100%; text-align: left; background: transparent;
+  color: inherit; border: 0; padding: .25rem .5rem; }
+#main-menu button:enabled { cursor: pointer; }
+#main-menu button:disabled { opacity: .5; }
+#main-menu button:focus-visible, #main-menu button:enabled:hover {
+  outline: 1px solid var(--accent);
+}

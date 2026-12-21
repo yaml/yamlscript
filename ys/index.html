@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>CLI TUI moved</title>
+<p><a href="../tui/">Open the CLI TUI</a></p>
+<script>
+  const old = new URL('.', location.href);
+  const next = new URL('../tui/', location.href);
+  next.search = location.search;
+  next.hash = location.hash;
+  try {
+    const saved = localStorage.getItem('ys:' + old.pathname + ':session');
+    const key = 'ys:' + next.pathname + ':session';
+    if (saved !== null && localStorage.getItem(key) === null) {
+      localStorage.setItem(key, saved);
+    }
+  } catch {
+    // The redirect also works when storage is unavailable.
+  }
+  location.replace(next.href);
+</script>
+</html>
