@@ -201,8 +201,5 @@ session:
 # to the TUI. icon selects a browser icon. input-only limits visibility to
 # the input pane's editing context.
 toolbar:
-- {label: Options, key: o, icon: options}
 - {label: Next layout, key: n, icon: layout}
-- {label: Edit, key: v, icon: edit}
-- {label: Maximize, key: x, icon: maximize}
-- {label: Show CLI command, key: s, icon: command}
+- {label: Open pane in editor, key: v, icon: edit}
